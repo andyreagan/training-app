@@ -10,9 +10,14 @@ Modules
 ───────
 banister      CTL / ATL / TSB impulse-response model
 tss           power-based Training Stress Score
-hr            HR-based TSS, effort estimate, HR-adjusted FTP
-power         mean-maximal power curve, FTP estimation, power profile
+hr            HR-based TSS, effort estimate from HR
+power_curve   mean-maximal power curve, merged best-of curve
+ftp           FTP estimation methods, HR-adjusted FTP
+power_profile merged curve + FTP estimate, packaged for display
 progressions  zone ladders: progression score → interval structure
 difficulty    how hard a workout will feel (probability over 5 levels)
 exports       workout file writers (ZWO, ERG, FIT) + format registry
+
+One model per module.  To change how a number is computed, edit the module
+that owns it; ``tests/unit/test_<module>.py`` is its test file.
 """

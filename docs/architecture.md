@@ -40,8 +40,10 @@ and the cross-app joins are in one known place per app.
 | `progressions` | zone, progression score | rung, interval structure, duration, estimated TSS |
 | `tss` | 1 Hz watts, FTP, seconds | normalized power, IF, TSS |
 | `banister` | daily TSS list | CTL / ATL / TSB per day, zone labels |
-| `power` | 1 Hz watts (one or many rides) | power curve, merged profile, FTP estimate |
-| `hr` | HR stream or average, max/resting HR | hrTSS, effort estimate, HR-adjusted FTP |
+| `power_curve` | 1 Hz watts (one or many rides) | mean-maximal power curve, merged best-of curve |
+| `ftp` | watts or a power curve; optionally HR | FTP estimate (lowest of the `METHODS`), HR-adjusted FTP |
+| `power_profile` | per-ride curves | merged curve + FTP estimate (composes the two above) |
+| `hr` | HR stream or average, max/resting HR | hrTSS, effort estimate |
 | `difficulty` | workout score, athlete score, TSB, intended effort | probability over five difficulty levels |
 | `exports` | a workout (anything with `name`, `slug`, `description`, `structure`), FTP | file bytes; `FORMATS` registry |
 

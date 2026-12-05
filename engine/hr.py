@@ -10,10 +10,7 @@ Pure Python — no Django imports.  Provides:
   2. Effort estimation from HR — maps average HR as a fraction of max HR
      to a 1–10 perceived effort scale.
 
-  3. HR-adjusted FTP estimation — when paired power+HR data exist, uses
-     HR to assess how hard the rider was working and scales the FTP
-     estimate accordingly.  A submaximal ride (low HR fraction) implies
-     true FTP is higher than the raw power numbers suggest.
+HR-adjusted FTP estimation lives in ``engine.ftp``.
 
 Reference
 ─────────
@@ -52,22 +49,6 @@ class HrEffortEstimate:
     hr_fraction: float
     avg_hr: float
     label: str
-
-
-@dataclass
-class HrAdjustedFTP:
-    """FTP estimate adjusted for submaximal effort based on HR."""
-
-    ftp_raw: int  # FTP from power alone (95% of best 20min)
-    ftp_adjusted: int  # FTP scaled up for submaximal effort
-    hr_fraction: float  # how hard they were working (0–1)
-    confidence: str  # "high", "medium", "low"
-    method: str
-
-    @property
-    def hr_percent(self) -> int:
-        """hr_fraction as a whole percentage, for display."""
-        return round(self.hr_fraction * 100)
 
 
 # ── hrTSS ─────────────────────────────────────────────────────────────────────
@@ -228,68 +209,4 @@ def estimate_effort_from_hr(
         hr_fraction=round(hr_fraction, 3),
         avg_hr=avg_hr,
         label=EFFORT_LABELS[effort],
-    )
-
-
-# ── HR-adjusted FTP estimation ───────────────────────────────────────────────
-
-
-def adjust_ftp_for_hr(
-    ftp_raw: int,
-    avg_hr: float,
-    max_hr: int,
-    resting_hr: int = DEFAULT_RESTING_HR,
-) -> HrAdjustedFTP | None:
-    """
-    Adjust an FTP estimate based on how hard the rider was working.
-
-    If the rider held a given power at only 80% of their HR reserve,
-    they weren't at maximal effort — true FTP is likely higher.
-
-    The adjustment scales up the raw FTP by the inverse of the HR
-    fraction, capped at a reasonable maximum (1.15x).
-
-    Confidence levels:
-      high   — HR fraction ≥ 0.90 (near all-out, minimal adjustment needed)
-      medium — HR fraction 0.75–0.90 (moderate adjustment)
-      low    — HR fraction < 0.75 (large adjustment, less reliable)
-
-    Returns None if inputs are invalid.
-    """
-    if not ftp_raw or not avg_hr or not max_hr or max_hr <= resting_hr:
-        return None
-
-    hr_reserve = max_hr - resting_hr
-    hr_fraction = (avg_hr - resting_hr) / hr_reserve
-    hr_fraction = max(0.0, min(1.0, hr_fraction))
-
-    if hr_fraction < 0.50:
-        # Too easy to meaningfully estimate FTP
-        return None
-
-    # Scale factor: at hr_fraction=1.0, scale=1.0 (no adjustment).
-    # At hr_fraction=0.80, scale ≈ 1.08 (adjust up ~8%).
-    # At hr_fraction=0.70, scale ≈ 1.12.
-    # Capped at 1.15 to avoid wild overestimates.
-    if hr_fraction >= 0.95:
-        scale = 1.0
-    else:
-        # Gentle exponential scaling
-        scale = min(1.15, 1.0 / (0.3 + 0.7 * hr_fraction))
-
-    ftp_adjusted = round(ftp_raw * scale)
-
-    if hr_fraction >= 0.90:
-        confidence = "high"
-    elif hr_fraction >= 0.75:
-        confidence = "medium"
-    else:
-        confidence = "low"
-
-    return HrAdjustedFTP(
-        ftp_raw=ftp_raw,
-        ftp_adjusted=ftp_adjusted,
-        hr_fraction=round(hr_fraction, 3),
-        confidence=confidence,
-        method="hr_adjusted",
     )

@@ -33,7 +33,8 @@ version: maths goes in `engine/` (no Django), storage and pages go in `apps/`.
 | Add a workout export format | `engine/exports/<fmt>.py`, one entry in `engine/exports/__init__.py`, tests in `tests/unit/test_generators.py` |
 | Change a ladder or rung | `LADDERS` in `engine/progressions.py`, `tests/unit/test_progressions.py`, then `manage.py seed_plans` |
 | Improve the fatigue model | `engine/banister.py`, `tests/unit/test_banister.py` |
-| Improve FTP estimation or the power curve | `engine/power.py`, `tests/unit/test_power.py` |
+| Add or change an FTP estimation method | `engine/ftp.py` (append to `METHODS`), `tests/unit/test_ftp.py` |
+| Change the power curve | `engine/power_curve.py`, `tests/unit/test_power_curve.py` |
 | Change HR-based load | `engine/hr.py`, `tests/unit/test_hr.py` |
 | Replace the difficulty model | `engine/difficulty.py` (keep `predict()`'s signature), `tests/unit/test_difficulty.py` |
 | Add a data source | new subpackage next to `apps/integrations/strava/` writing `Activity` rows; add its value to `DataSource` |

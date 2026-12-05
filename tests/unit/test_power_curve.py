@@ -1,22 +1,19 @@
 """
-Unit tests for the power curve and FTP estimation engine.
+Unit tests for the power curve and the power profile built from it.
 
 Pure math — no database, no Django ORM.
 """
 
 import datetime
 
-from engine.power import (
+from engine.power_curve import (
     ActivityCurveInput,
-    MergedCurvePoint,
     PowerCurvePoint,
-    build_power_profile,
     compute_power_curve,
     compute_rolling_average,
-    estimate_ftp,
-    estimate_ftp_from_curve,
     merge_power_curves,
 )
+from engine.power_profile import build_power_profile
 
 # ── Rolling average ───────────────────────────────────────────────────────────
 
@@ -112,63 +109,6 @@ class TestPowerCurve:
         assert durations == sorted(durations)
 
 
-# ── FTP estimation ────────────────────────────────────────────────────────────
-
-
-class TestFTPEstimation:
-    def test_too_short_returns_none(self):
-        watts = [300] * (19 * 60)  # 19 min — too short
-        assert estimate_ftp(watts) is None
-
-    def test_exactly_20_min(self):
-        watts = [300] * (20 * 60)
-        est = estimate_ftp(watts)
-        assert est is not None
-        # 95% of 300 = 285
-        assert est.ftp == 285
-        assert est.method == "20min_95pct"
-        assert est.raw_power == 300.0
-
-    def test_with_variable_power(self):
-        # 20 min at 280W, rest at 200W
-        watts = [280] * (20 * 60) + [200] * (10 * 60)
-        est = estimate_ftp(watts)
-        assert est is not None
-        # Best 20-min is 280, so FTP = 280 * 0.95 = 266
-        assert est.ftp == 266
-        assert est.method == "20min_95pct"
-
-    def test_60min_ride_uses_more_conservative(self):
-        # 20 min at 300W, 40 min at 250W
-        watts = [300] * (20 * 60) + [250] * (40 * 60)
-        est = estimate_ftp(watts)
-        assert est is not None
-        # 20-min method: 300 * 0.95 = 285
-        # 60-min method: (20*300 + 40*250) / 60 = 267
-        # Should pick the lower (more conservative) = 267
-        assert est.ftp <= 285
-        assert est.method == "60min_best"
-
-    def test_60min_constant_power(self):
-        watts = [275] * (60 * 60)
-        est = estimate_ftp(watts)
-        assert est is not None
-        # Both methods give 275 (or 261 for 20-min * 0.95)
-        # 60-min best = 275, 20-min * 0.95 = 261
-        # More conservative = 261
-        assert est.ftp == 261
-        assert est.method == "20min_95pct"
-
-    def test_negative_split_ride(self):
-        # First half easy, second half hard
-        watts = [200] * (30 * 60) + [300] * (30 * 60)
-        est = estimate_ftp(watts)
-        assert est is not None
-        # Best 20-min is in the second half: 300
-        # 20-min method: 300 * 0.95 = 285
-        assert est.raw_power == 300.0 or est.method == "60min_best"
-
-
 # ── Multi-activity power curve merging ────────────────────────────────────────
 
 
@@ -249,38 +189,6 @@ class TestMergePowerCurves:
         merged = merge_power_curves([a])
         durations = [m.duration_seconds for m in merged]
         assert durations == sorted(durations)
-
-
-class TestEstimateFTPFromCurve:
-    def test_from_single_activity_curve(self):
-        curve = _make_curve({60: 350.0, 300: 300.0, 1200: 280.0})
-        est = estimate_ftp_from_curve(curve)
-        assert est is not None
-        assert est.ftp == round(280.0 * 0.95)  # 266
-        assert est.method == "20min_95pct"
-
-    def test_with_60min(self):
-        curve = _make_curve({1200: 280.0, 3600: 260.0})
-        est = estimate_ftp_from_curve(curve)
-        assert est is not None
-        # 20min: 280 * 0.95 = 266,  60min: 260
-        # More conservative = 260
-        assert est.ftp == 260
-        assert est.method == "60min_best"
-
-    def test_no_20min_returns_none(self):
-        curve = _make_curve({60: 400.0, 300: 350.0})
-        est = estimate_ftp_from_curve(curve)
-        assert est is None
-
-    def test_from_merged_curve(self):
-        merged = [
-            MergedCurvePoint(60, 350.0, _d(3, 1), "A"),
-            MergedCurvePoint(1200, 280.0, _d(3, 5), "B"),
-        ]
-        est = estimate_ftp_from_curve(merged)
-        assert est is not None
-        assert est.ftp == round(280.0 * 0.95)
 
 
 class TestBuildPowerProfile:

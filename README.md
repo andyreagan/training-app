@@ -116,3 +116,7 @@ Workout ladders and plan follow Jem Arnold's
 [Sustainable Training](https://sparecycles.blog/2022/01/02/sustainable-training/).
 TSS/NP/IF are from Coggan and Allen; CTL/ATL/TSB is the Banister
 impulse-response model.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

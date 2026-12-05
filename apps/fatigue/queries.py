@@ -14,7 +14,7 @@ from django.db.models.functions import Coalesce
 from apps.integrations.models import Activity
 from apps.scheduler.models import ScheduledWorkout
 from engine.banister import TSSInput, compute
-from engine.power import ActivityCurveInput, compute_power_curve
+from engine.power_curve import ActivityCurveInput, compute_power_curve
 
 # Days of history fed to the model before the first day we report, so CTL
 # (42-day time constant) has settled by then.

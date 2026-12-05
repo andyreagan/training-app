@@ -362,8 +362,10 @@ TSB (form)    = CTL &minus; ATL</pre>
         <tr><td><code>engine/progressions.py</code></td><td>Zone ladders; score &rarr; interval structure, duration, estimated TSS</td></tr>
         <tr><td><code>engine/tss.py</code></td><td>Normalized power, intensity factor, TSS</td></tr>
         <tr><td><code>engine/banister.py</code></td><td>CTL / ATL / TSB</td></tr>
-        <tr><td><code>engine/power.py</code></td><td>Power curve, merged power profile, FTP estimate</td></tr>
-        <tr><td><code>engine/hr.py</code></td><td>Heart-rate TSS, effort estimate from HR, HR-adjusted FTP</td></tr>
+        <tr><td><code>engine/power_curve.py</code></td><td>Mean-maximal power curve, merged best-of curve</td></tr>
+        <tr><td><code>engine/ftp.py</code></td><td>FTP estimation methods, HR-adjusted FTP</td></tr>
+        <tr><td><code>engine/power_profile.py</code></td><td>Merged curve plus FTP estimate, for the power profile chart</td></tr>
+        <tr><td><code>engine/hr.py</code></td><td>Heart-rate TSS, effort estimate from HR</td></tr>
         <tr><td><code>engine/difficulty.py</code></td><td>Predicted difficulty distribution</td></tr>
         <tr><td><code>engine/exports/</code></td><td>ZWO, ERG and FIT writers, plus the registry of formats</td></tr>
       </tbody>
@@ -399,7 +401,8 @@ TSB (form)    = CTL &minus; ATL</pre>
   </p>
   <ul>
     <li><strong>A new export format</strong>: one file in <code>engine/exports/</code> and one registry entry.</li>
-    <li><strong>A better fatigue, FTP or difficulty model</strong>: one module in <code>engine/</code>, tested without a database.</li>
+    <li><strong>A new FTP estimation method</strong>: one function in <code>engine/ftp.py</code>, appended to its <code>METHODS</code> list.</li>
+    <li><strong>A better fatigue or difficulty model</strong>: one module in <code>engine/</code>, tested without a database.</li>
     <li><strong>A new ladder or a changed rung</strong>: the <code>LADDERS</code> table in <code>engine/progressions.py</code>.</li>
     <li><strong>A new data source</strong> (Garmin, file upload): a subpackage beside <code>apps/integrations/strava/</code> that writes <code>Activity</code> rows.</li>
     <li><strong>A new plan</strong>: a plan definition in <code>apps/plans/management/commands/seed_plans.py</code>.</li>
@@ -418,6 +421,7 @@ uv run pytest tests/unit tests/views</pre>
     <li>TSS, NP, IF: Andrew Coggan and Hunter Allen, <em>Training and Racing with a Power Meter</em>.</li>
     <li>CTL / ATL / TSB: Banister et al. (1975), "A systems model of training for athletic performance."</li>
     <li>Built by <a href="https://andyreagan.com">Andy Reagan</a>.</li>
+    <li>Code is MIT licensed: <a href="{{ source_url }}/blob/main/LICENSE">LICENSE</a>.</li>
   </ul>
 
 </div>

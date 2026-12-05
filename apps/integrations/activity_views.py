@@ -9,8 +9,9 @@ from django.views.decorators.http import require_POST
 
 from apps.fatigue.queries import tsb_for_date
 from engine.banister import tsb_zone
-from engine.hr import DEFAULT_RESTING_HR, adjust_ftp_for_hr
-from engine.power import compute_power_curve, compute_rolling_average, estimate_ftp
+from engine.ftp import adjust_ftp_for_hr, estimate_ftp
+from engine.hr import DEFAULT_RESTING_HR
+from engine.power_curve import compute_power_curve, compute_rolling_average
 
 from .models import Activity
 

@@ -3,6 +3,7 @@ name = "training"
 version = "0.1.0"
 description = "Cycling training app — Sustainable Training by Jem Arnold"
 requires-python = ">=3.12"
+license = "MIT"
 dependencies = [
     "Django>=5.1",
     "psycopg2-binary",

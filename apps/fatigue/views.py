@@ -12,7 +12,7 @@ from django.http import JsonResponse
 from django.shortcuts import render
 
 from engine.banister import tsb_color, tsb_zone
-from engine.power import build_power_profile
+from engine.power_profile import build_power_profile
 
 from .queries import collect_activity_curves, daily_metrics
 

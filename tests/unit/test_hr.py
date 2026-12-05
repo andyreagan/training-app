@@ -5,7 +5,6 @@ Pure math — no database, no Django ORM.
 """
 
 from engine.hr import (
-    adjust_ftp_for_hr,
     compute_hr_tss,
     compute_hr_tss_from_stream,
     estimate_effort_from_hr,
@@ -138,62 +137,3 @@ class TestEffortFromHR:
     def test_label_present(self):
         result = estimate_effort_from_hr(avg_hr=145, max_hr=185)
         assert len(result.label) > 0
-
-
-# ── HR-adjusted FTP ──────────────────────────────────────────────────────────
-
-
-class TestAdjustFTPForHR:
-    def test_near_max_hr_no_adjustment(self):
-        """At near-max HR (all-out), FTP shouldn't change much."""
-        result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=180, max_hr=185, resting_hr=60)
-        assert result is not None
-        assert result.ftp_adjusted == result.ftp_raw  # at 96% HRR, scale ≈ 1.0
-        assert result.confidence == "high"
-
-    def test_submaximal_adjusts_up(self):
-        """At moderate HR, FTP should be adjusted upward."""
-        result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=150, max_hr=185, resting_hr=60)
-        assert result is not None
-        assert result.ftp_adjusted > result.ftp_raw
-
-    def test_adjustment_capped(self):
-        """Adjustment should never exceed 1.15x."""
-        result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=100, max_hr=185, resting_hr=60)
-        if result:
-            assert result.ftp_adjusted <= round(250 * 1.15)
-
-    def test_very_easy_returns_none(self):
-        """Too-easy efforts (HR fraction < 0.50) can't meaningfully estimate FTP."""
-        result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=85, max_hr=185, resting_hr=60)
-        assert result is None
-
-    def test_confidence_levels(self):
-        # High confidence: near max
-        high = adjust_ftp_for_hr(ftp_raw=250, avg_hr=178, max_hr=185, resting_hr=60)
-        assert high.confidence == "high"
-
-        # Medium confidence: moderate
-        med = adjust_ftp_for_hr(ftp_raw=250, avg_hr=155, max_hr=185, resting_hr=60)
-        assert med.confidence == "medium"
-
-        # Low confidence: submaximal
-        low = adjust_ftp_for_hr(ftp_raw=250, avg_hr=125, max_hr=185, resting_hr=60)
-        if low:
-            assert low.confidence == "low"
-
-    def test_invalid_inputs_return_none(self):
-        assert adjust_ftp_for_hr(ftp_raw=0, avg_hr=145, max_hr=185) is None
-        assert adjust_ftp_for_hr(ftp_raw=250, avg_hr=0, max_hr=185) is None
-        assert adjust_ftp_for_hr(ftp_raw=250, avg_hr=145, max_hr=0) is None
-
-    def test_monotonic_adjustment(self):
-        """Lower HR fraction should give higher adjusted FTP."""
-        results = []
-        for hr in [130, 145, 160, 175]:
-            result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=hr, max_hr=185, resting_hr=60)
-            if result:
-                results.append(result.ftp_adjusted)
-        # Higher HR = less adjustment needed, so adjusted FTP should decrease
-        for i in range(len(results) - 1):
-            assert results[i] >= results[i + 1]
