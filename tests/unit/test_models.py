@@ -12,7 +12,7 @@ from apps.plans.models import (
     WorkoutBlock,
     WorkoutCategory,
 )
-from apps.plans.progressions import LADDERS
+from engine.progressions import LADDERS
 
 # ── WorkoutBlock ───────────────────────────────────────────────────────────────
 

@@ -6,7 +6,7 @@ No database access — pure logic.
 
 import pytest
 
-from apps.plans.progressions import (
+from engine.progressions import (
     LADDERS,
     ZONE_POWER,
     all_rungs,

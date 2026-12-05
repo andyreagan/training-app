@@ -7,10 +7,10 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.decorators.http import require_POST
 
-from apps.fatigue.banister import tsb_zone
-from apps.fatigue.hr import adjust_ftp_for_hr
-from apps.fatigue.power import compute_power_curve, compute_rolling_average, estimate_ftp
 from apps.fatigue.queries import tsb_for_date
+from engine.banister import tsb_zone
+from engine.hr import DEFAULT_RESTING_HR, adjust_ftp_for_hr
+from engine.power import compute_power_curve, compute_rolling_average, estimate_ftp
 
 from .models import Activity
 
@@ -31,7 +31,7 @@ def activity_detail(request, pk):
 
         # HR-adjusted FTP if we have both power and HR
         if ftp_est and activity.average_hr and request.user.max_hr:
-            resting_hr = request.user.resting_hr or 60
+            resting_hr = request.user.resting_hr or DEFAULT_RESTING_HR
             ftp_hr_adjusted = adjust_ftp_for_hr(
                 ftp_raw=ftp_est.ftp,
                 avg_hr=activity.average_hr,

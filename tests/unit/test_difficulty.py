@@ -4,7 +4,7 @@ Unit tests for the difficulty prediction engine.
 Pure math — no database, no Django ORM.
 """
 
-from apps.difficulty.predict import (
+from engine.difficulty import (
     DIFFICULTY_LABELS,
     DifficultyPrediction,
     predict,

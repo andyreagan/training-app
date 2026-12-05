@@ -1,0 +1,18 @@
+"""
+engine — the training maths, with no Django in it.
+
+Everything in this package takes plain Python data in and returns plain
+Python data out.  Nothing here may import ``django`` or ``apps.*``; that rule
+is enforced by ``tests/unit/test_architecture.py``.  The Django apps in
+``apps/`` fetch rows, hand them to these functions, and render the result.
+
+Modules
+───────
+banister      CTL / ATL / TSB impulse-response model
+tss           power-based Training Stress Score
+hr            HR-based TSS, effort estimate, HR-adjusted FTP
+power         mean-maximal power curve, FTP estimation, power profile
+progressions  zone ladders: progression score → interval structure
+difficulty    how hard a workout will feel (probability over 5 levels)
+exports       workout file writers (ZWO, ERG, FIT) + format registry
+"""

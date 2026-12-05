@@ -3,7 +3,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils.text import slugify
 
-from .progressions import (
+from engine.progressions import (
     ZONE_POWER,
     compute_structure,
     compute_total_duration_minutes,
@@ -309,7 +309,7 @@ class UserProgressionScores(models.Model):
 
     def rung_summary(self) -> dict[str, dict]:
         """Return current rung info for every zone — useful for profile/dashboard."""
-        from .progressions import ladder_length, next_rung, rung_for_score
+        from engine.progressions import ladder_length, next_rung, rung_for_score
 
         ZONE_LABELS = {
             "recovery": "Recovery",

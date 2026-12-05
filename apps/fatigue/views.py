@@ -1,7 +1,7 @@
 """
 Fatigue monitor views.
 
-Collects TSS data via fatigue.queries, runs the Banister model,
+Collects daily load via fatigue.queries (which runs engine.banister)
 and serves the results as a chart page and JSON APIs.
 """
 
@@ -11,9 +11,10 @@ from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import render
 
-from .banister import compute, tsb_color, tsb_zone
-from .power import build_power_profile
-from .queries import collect_activity_curves, collect_daily_tss
+from engine.banister import tsb_color, tsb_zone
+from engine.power import build_power_profile
+
+from .queries import collect_activity_curves, daily_metrics
 
 
 @login_required
@@ -33,15 +34,10 @@ def fatigue_data_api(request):
     days_forward = int(request.GET.get("days_forward", 30))
 
     today = datetime.date.today()
-    warmup_days = 60
-    data_start = today - datetime.timedelta(days=days_back + warmup_days)
     visible_start = today - datetime.timedelta(days=days_back)
     end_date = today + datetime.timedelta(days=days_forward)
 
-    inputs = collect_daily_tss(request.user, data_start, end_date)
-    metrics = compute(inputs)
-
-    visible = [m for m in metrics if m.date >= visible_start]
+    visible = daily_metrics(request.user, visible_start, end_date)
 
     return JsonResponse(
         [
@@ -79,20 +75,14 @@ def calendar_tsb_api(request):
         start_date = today - datetime.timedelta(days=30)
         end_date = today + datetime.timedelta(days=30)
 
-    warmup_days = 60
-    data_start = start_date - datetime.timedelta(days=warmup_days)
-
-    inputs = collect_daily_tss(request.user, data_start, end_date)
-    metrics = compute(inputs)
-
-    result = {}
-    for m in metrics:
-        if m.date >= start_date:
-            result[m.date.isoformat()] = {
-                "tsb": m.tsb,
-                "zone": tsb_zone(m.tsb),
-                "color": tsb_color(m.tsb),
-            }
+    result = {
+        m.date.isoformat(): {
+            "tsb": m.tsb,
+            "zone": tsb_zone(m.tsb),
+            "color": tsb_color(m.tsb),
+        }
+        for m in daily_metrics(request.user, start_date, end_date)
+    }
 
     return JsonResponse(result)
 

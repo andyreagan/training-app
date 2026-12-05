@@ -19,7 +19,7 @@ from apps.plans.models import (
     WorkoutBlock,
     WorkoutCategory,
 )
-from apps.plans.progressions import all_rungs
+from engine.progressions import all_rungs
 
 CATEGORY_DESCRIPTIONS = {
     "recovery": "Easy active recovery. Stay below 55% FTP the whole ride. "

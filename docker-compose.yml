@@ -21,12 +21,13 @@ services:
 
   web:
     build: .
+    image: training-web
     container_name: training-web
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    environment:
+    environment: &app-env
       DJANGO_SECRET_KEY:    ${DJANGO_SECRET_KEY}
       DJANGO_DEBUG:         ${DJANGO_DEBUG:-false}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-training.andyreagan.com localhost}
@@ -38,6 +39,8 @@ services:
       STRAVA_CLIENT_ID:     ${STRAVA_CLIENT_ID:-}
       STRAVA_CLIENT_SECRET: ${STRAVA_CLIENT_SECRET:-}
       STRAVA_REDIRECT_URI:  ${STRAVA_REDIRECT_URI:-https://training.andyreagan.com/integrations/strava/callback/}
+      DEMO_ENABLED:         ${DEMO_ENABLED:-true}
+      DEMO_RESET_SECONDS:   ${DEMO_RESET_SECONDS:-3600}
     volumes:
       - ./media:/app/media
     networks:
@@ -47,6 +50,20 @@ services:
              python manage.py collectstatic --noinput &&
              python manage.py seed_plans &&
              gunicorn --bind 0.0.0.0:8000 --workers 2 --timeout 60 config.wsgi"
+
+  # Rebuilds the demo account now and then on every reset boundary
+  # (on the hour by default).  Remove this service, or set DEMO_ENABLED=false,
+  # on an install that should not have a public demo login.
+  demo-reset:
+    image: training-web
+    container_name: training-demo-reset
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment: *app-env
+    networks:
+      - internal
+    command: python manage.py setup_demo --loop --quiet
 
   tunnel:
     image: cloudflare/cloudflared:latest

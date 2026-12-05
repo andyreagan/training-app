@@ -6,7 +6,7 @@ Pure math — no database, no Django ORM.
 
 import datetime
 
-from apps.fatigue.banister import (
+from engine.banister import (
     TSSInput,
     compute,
     tsb_color,

@@ -30,6 +30,7 @@
       </div>
     </div>
 
+    {% if demo.enabled %}
     {# ── Live demo card ─────────────────────────────────────────────────── #}
     <div class="card mt-3 demo-login-card">
       <div class="card-body">
@@ -38,15 +39,17 @@
           <span class="fw-semibold text-success">Try the live demo</span>
         </div>
         <p class="text-muted small mb-3">
-          Explore a pre-loaded account with 90 days of training data, a fatigue
-          chart, power profiles, and upcoming workouts — no sign-up needed.
-          Make changes freely; data resets every hour.
+          A shared account with three months of made-up rides, a fatigue
+          chart, power curves and a planned calendar. No sign-up. Change
+          whatever you like; it resets every hour.
+          <a href="{% url 'about' %}">What is this site?</a>
         </p>
         <a href="{% url 'demo' %}" class="btn btn-outline-success w-100">
           <i class="bi bi-play-circle me-1"></i> Open live demo
         </a>
       </div>
     </div>
+    {% endif %}
 
   </div>
 </div>

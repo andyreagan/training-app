@@ -3,7 +3,7 @@
 
 {% block extra_head %}
 <style>
-  .effort-btn { width: 36px; height: 36px; border-radius: 50%; font-weight: bold; font-size: .85rem; }
+  .effort-btn { width: 36px; height: 36px; padding: 0; border-radius: 50%; font-weight: bold; font-size: .85rem; }
   .effort-btn.active { box-shadow: 0 0 0 3px var(--bs-warning); }
   .stat-card { text-align: center; }
   .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; }
@@ -185,7 +185,7 @@
           <span class="text-info">
             <i class="bi bi-heart-pulse me-1"></i>
             Adjusted from {{ ftp_hr_adjusted.ftp_raw }}W — HR indicates
-            {{ ftp_hr_adjusted.hr_fraction|floatformat:0 }}% effort
+            {{ ftp_hr_adjusted.hr_percent }}% of heart-rate reserve
             ({{ ftp_hr_adjusted.confidence }} confidence)
           </span>
           {% else %}
@@ -271,6 +271,7 @@ function formatTime(seconds) {
   const h = Math.floor(seconds / 3600);
   const m = Math.floor((seconds % 3600) / 60);
   if (h > 0) return `${h}h${m.toString().padStart(2,'0')}m`;
+  if (seconds < 60) return `${Math.round(seconds)}s`;
   return `${m}m`;
 }
 

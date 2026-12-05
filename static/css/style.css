@@ -67,30 +67,6 @@ body {
   z-index: 1050;
 }
 
-.demo-banner code.demo-cred {
-  background: rgba(0,0,0,.3);
-  border: 1px solid #2a5c3a;
-  border-radius: 4px;
-  padding: 1px 6px;
-  font-size: .82rem;
-  color: #c8f7dc;
-  user-select: all;  /* click to select the whole value */
-}
-
-.demo-copy-btn {
-  background: none;
-  border: 1px solid #2a5c3a;
-  border-radius: 4px;
-  color: #a8e6c0;
-  padding: 1px 5px;
-  line-height: 1.4;
-  cursor: pointer;
-  transition: background .15s;
-}
-.demo-copy-btn:hover {
-  background: rgba(255,255,255,.08);
-}
-
 /* Demo card on login page */
 .demo-login-card {
   border-color: #2a5c3a;
@@ -104,3 +80,31 @@ body {
 .score-advanced    { color: #fb923c; }
 .score-elite       { color: #f87171; }
 .score-worldclass  { color: #c084fc; }
+
+/* ── Footer ───────────────────────────────────────────────────────────────── */
+.site-footer { border-top: 1px solid #2d3142; margin-top: 2rem; }
+
+/* ── About page ───────────────────────────────────────────────────────────── */
+.about { max-width: 60rem; margin: 0 auto; }
+.about h2 { font-size: 1.35rem; margin: 2.5rem 0 1rem; padding-top: .5rem; }
+.about h3 { font-size: 1rem; margin: 0 0 .35rem; }
+.about p, .about li { color: #c5c9d3; }
+.about .lead { color: #e6e8ee; }
+.about code { color: #facc15; }
+.about pre {
+  background: #14161c; border: 1px solid #2d3142; border-radius: 6px;
+  padding: .75rem 1rem; color: #c5c9d3; font-size: .82rem; overflow-x: auto;
+}
+.about .toc a { color: #c5c9d3; text-decoration: none; }
+.about .toc a:hover { color: #facc15; }
+.about .zone-dot {
+  display: inline-block; width: .7rem; height: .7rem; border-radius: 50%; margin-right: .4rem;
+}
+.about .model-diagram { overflow-x: auto; }
+.about .model-diagram svg { min-width: 640px; width: 100%; height: auto; }
+.about .model-diagram .box { fill: #1e2230; stroke: #3d4255; }
+.about .model-diagram .box-user { stroke: #facc15; }
+.about .model-diagram text { fill: #e6e8ee; font-size: 13px; font-family: inherit; }
+.about .model-diagram text.sub { fill: #8b90a0; font-size: 11px; }
+.about .model-diagram .edge { stroke: #6b7280; fill: none; stroke-width: 1.2; }
+.about .model-diagram text.edge-label { fill: #8b90a0; font-size: 10.5px; }

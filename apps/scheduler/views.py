@@ -1,15 +1,25 @@
 import datetime
 import json
 
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
-from apps.plans.models import WorkoutBlock
+from apps.difficulty.queries import get_user_scores, predict_workout_difficulty
+from apps.fatigue.queries import tsb_by_date
+from apps.plans.models import UserPlan, WorkoutBlock
 
 from .models import ScheduledWorkout
-from .queries import compute_tsb_for_range, get_user_scores, predict_workout_difficulty
+
+
+def _parse_day(value: str | None) -> datetime.date | None:
+    """FullCalendar sends ISO datetimes; we only want the date part."""
+    try:
+        return datetime.date.fromisoformat(value[:10]) if value else None
+    except ValueError:
+        return None
 
 
 @login_required
@@ -31,7 +41,8 @@ def calendar_events_api(request):
         qs = qs.filter(date__lte=end[:10])
 
     # Fetch difficulty inputs once for the batch
-    tsb_by_date = compute_tsb_for_range(request.user, start, end)
+    start_date, end_date = _parse_day(start), _parse_day(end)
+    tsb_on = tsb_by_date(request.user, start_date, end_date) if start_date and end_date else {}
     user_scores = get_user_scores(request.user)
 
     events = []
@@ -52,7 +63,7 @@ def calendar_events_api(request):
 
         # Difficulty prediction for uncompleted workouts
         if not sw.completed:
-            tsb = tsb_by_date.get(sw.date, 0.0)
+            tsb = tsb_on.get(sw.date, 0.0)
             diff = predict_workout_difficulty(sw.workout, user_scores, tsb)
             ext["difficulty"] = diff.to_dict()
 
@@ -92,8 +103,6 @@ def add_workout(request):
             workout = get_object_or_404(WorkoutBlock, pk=request.POST["workout_id"])
             notes = request.POST.get("notes", "")
         except (KeyError, ValueError) as e:
-            from django.contrib import messages
-
             messages.error(request, f"Could not add workout: {e}")
             return redirect("calendar")
         as_json = False
@@ -106,8 +115,6 @@ def add_workout(request):
     )
 
     if not as_json:
-        from django.contrib import messages
-
         messages.success(request, f"Added {workout.name} to {date}.")
         return redirect("calendar")
 
@@ -164,14 +171,10 @@ def toggle_complete(request, pk):
 @login_required
 def populate_from_plan(request):
     """Populate the calendar from the user's active plan starting at their chosen start date."""
-    from apps.plans.models import UserPlan
-
     active = (
         UserPlan.objects.filter(user=request.user, is_active=True).select_related("plan").first()
     )
     if not active:
-        from django.contrib import messages
-
         messages.warning(request, "You don't have an active training plan. Select one first.")
         return redirect("plan_list")
 
@@ -199,8 +202,6 @@ def populate_from_plan(request):
                 defaults={"notes": f"From plan: {plan.name}"},
             )
             created += 1
-
-        from django.contrib import messages
 
         messages.success(request, f"Added {created} workouts to your calendar.")
         return redirect("calendar")

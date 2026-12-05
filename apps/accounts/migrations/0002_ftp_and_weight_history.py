@@ -5,20 +5,32 @@ from django.conf import settings
 from django.db import migrations, models
 
 
+def copy_profile_values_to_history(apps, schema_editor):
+    User = apps.get_model("accounts", "User")
+    FTPHistory = apps.get_model("accounts", "FTPHistory")
+    WeightHistory = apps.get_model("accounts", "WeightHistory")
+    for user in User.objects.all():
+        effective = user.date_joined.date()
+        if user.ftp:
+            FTPHistory.objects.create(
+                user=user,
+                ftp=user.ftp,
+                effective_date=effective,
+                source="manual",
+                notes="Carried over from profile",
+            )
+        if user.weight_kg:
+            WeightHistory.objects.create(
+                user=user, weight_kg=user.weight_kg, effective_date=effective
+            )
+
+
 class Migration(migrations.Migration):
     dependencies = [
         ("accounts", "0001_initial"),
     ]
 
     operations = [
-        migrations.RemoveField(
-            model_name="user",
-            name="ftp",
-        ),
-        migrations.RemoveField(
-            model_name="user",
-            name="weight_kg",
-        ),
         migrations.CreateModel(
             name="FTPHistory",
             fields=[
@@ -108,5 +120,16 @@ class Migration(migrations.Migration):
                 "ordering": ["-effective_date"],
                 "unique_together": {("user", "effective_date")},
             },
+        ),
+        # Carry the old single-value columns into the history tables before
+        # dropping them, so upgrading an existing install keeps FTP and weight.
+        migrations.RunPython(copy_profile_values_to_history, migrations.RunPython.noop),
+        migrations.RemoveField(
+            model_name="user",
+            name="ftp",
+        ),
+        migrations.RemoveField(
+            model_name="user",
+            name="weight_kg",
         ),
     ]

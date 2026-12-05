@@ -317,7 +317,7 @@ def merge_power_curves(
     -------
     list[MergedCurvePoint]
         Sorted by duration ascending.  One point per unique duration
-        seen across all input curves.
+        seen across all input curves.  Never increases with duration.
     """
     if not activity_inputs:
         return []
@@ -330,7 +330,18 @@ def merge_power_curves(
             if existing is None or point.watts > existing[0]:
                 best[point.duration_seconds] = (point.watts, inp.date, inp.activity_name)
 
-    result = [
+    # A power held for a longer duration was also held for every shorter one.
+    # Rides contribute different durations (each adds its own full length), so
+    # sweep from longest to shortest carrying the best value down; otherwise a
+    # duration that only an easy ride reported shows up as a dip.
+    carried: tuple[float, datetime.date, str] | None = None
+    for dur in sorted(best, reverse=True):
+        if carried is not None and carried[0] > best[dur][0]:
+            best[dur] = carried
+        else:
+            carried = best[dur]
+
+    return [
         MergedCurvePoint(
             duration_seconds=dur,
             watts=round(watts, 1),
@@ -339,7 +350,6 @@ def merge_power_curves(
         )
         for dur, (watts, src_date, src_name) in sorted(best.items())
     ]
-    return result
 
 
 def estimate_ftp_from_curve(

@@ -1,38 +1,10 @@
-import datetime
-import os
-
 from django.contrib import messages
-from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import FTPEntryForm, LoginForm, ProfileForm, ProgressionScoresForm, RegisterForm
 from .models import FTPHistory
-
-DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
-DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "demo1234")
-
-
-def demo_login_view(request):
-    """Auto-log in as the demo user and redirect to the dashboard."""
-    # If already logged in as demo, just go to dashboard
-    if request.user.is_authenticated and request.user.username == DEMO_USERNAME:
-        return redirect("dashboard")
-
-    # Log out any current session first
-    if request.user.is_authenticated:
-        logout(request)
-
-    user = authenticate(request, username=DEMO_USERNAME, password=DEMO_PASSWORD)
-    if user is None:
-        messages.error(
-            request,
-            "Demo account is not available right now. Please try again in a moment.",
-        )
-        return redirect("login")
-
-    login(request, user)
-    return redirect("dashboard")
 
 
 def register_view(request):
@@ -110,39 +82,6 @@ def profile_view(request):
             "scores_obj": scores_obj,
         },
     )
-
-
-@login_required
-def dashboard_view(request):
-    from apps.integrations.models import Activity
-    from apps.plans.models import UserProgressionScores
-    from apps.scheduler.models import ScheduledWorkout
-
-    today = datetime.date.today()
-    upcoming = (
-        ScheduledWorkout.objects.filter(user=request.user, date__gte=today)
-        .select_related("workout")
-        .order_by("date")[:7]
-    )
-    recent_activities = Activity.objects.filter(user=request.user).order_by("-start_datetime")[:5]
-    this_week_start = today - datetime.timedelta(days=today.weekday())
-    this_week_workouts = ScheduledWorkout.objects.filter(
-        user=request.user,
-        date__gte=this_week_start,
-        date__lte=this_week_start + datetime.timedelta(days=6),
-    ).select_related("workout")
-
-    scores_obj, _ = UserProgressionScores.objects.get_or_create(user=request.user)
-
-    context = {
-        "upcoming": upcoming,
-        "recent_activities": recent_activities,
-        "this_week_workouts": this_week_workouts,
-        "today": today,
-        "rung_summary": scores_obj.rung_summary(),
-        "ftp": request.user.ftp,
-    }
-    return render(request, "dashboard.html", context)
 
 
 # ── FTP History ────────────────────────────────────────────────────────────────

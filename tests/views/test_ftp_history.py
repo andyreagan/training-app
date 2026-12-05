@@ -250,7 +250,7 @@ class TestWeightHistoryViaProfile:
 class TestTSSUsesHistoricalFTP:
     def test_upsert_activity_uses_ftp_on_date(self, user):
         """_upsert_activity should use the FTP effective on the activity date."""
-        from apps.integrations.strava.views import _upsert_activity
+        from apps.integrations.strava.sync import upsert_activity
 
         user.record_ftp(200, effective_date=datetime.date(2026, 1, 1))
         user.record_ftp(300, effective_date=datetime.date(2026, 6, 1))
@@ -271,7 +271,7 @@ class TestTSSUsesHistoricalFTP:
             "max_heartrate": 175,
             "kudos_count": 3,
         }
-        _upsert_activity(user, raw)
+        upsert_activity(user, raw)
 
         from apps.integrations.models import Activity
 
@@ -286,7 +286,7 @@ class TestTSSUsesHistoricalFTP:
             "name": "Jul Ride",
             "start_date": "2026-07-15T10:00:00Z",
         }
-        _upsert_activity(user, raw2)
+        upsert_activity(user, raw2)
         act2 = Activity.objects.get(external_id="12346")
         # IF = NP / FTP = 190 / 300 = 0.633
         assert act2.intensity_factor == 0.633

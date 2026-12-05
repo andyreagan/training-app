@@ -12,3 +12,4 @@ data
 postgres
 *.sqlite3
 .DS_Store
+backups/

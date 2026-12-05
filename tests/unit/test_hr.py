@@ -4,7 +4,7 @@ Unit tests for the heart rate analysis engine.
 Pure math — no database, no Django ORM.
 """
 
-from apps.fatigue.hr import (
+from engine.hr import (
     adjust_ftp_for_hr,
     compute_hr_tss,
     compute_hr_tss_from_stream,

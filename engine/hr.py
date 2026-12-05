@@ -64,6 +64,11 @@ class HrAdjustedFTP:
     confidence: str  # "high", "medium", "low"
     method: str
 
+    @property
+    def hr_percent(self) -> int:
+        """hr_fraction as a whole percentage, for display."""
+        return round(self.hr_fraction * 100)
+
 
 # ── hrTSS ─────────────────────────────────────────────────────────────────────
 

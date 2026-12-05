@@ -1,0 +1,424 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block nav_about %}active{% endblock %}
+
+{% block content %}
+<div class="about">
+
+  <h1 class="h3 mb-3"><i class="bi bi-bicycle text-warning me-2"></i>About this site</h1>
+
+  <p class="lead">
+    A planning and analytics tool for cyclists who train with power. You build a
+    training plan here and look at your fitness and fatigue here. The riding
+    happens somewhere else (Zwift, a head unit, the road) and comes back through
+    Strava.
+  </p>
+
+  <p>
+    It is a personal project, built around Jem Arnold's
+    <a href="https://sparecycles.blog/2022/01/02/sustainable-training/">Sustainable Training</a>
+    framework. The code is open:
+    <a href="{{ source_url }}">{{ source_url }}</a>.
+  </p>
+
+  <div class="d-flex gap-2 flex-wrap my-4">
+    {% if demo.enabled and not demo.active %}
+    <a href="{% url 'demo' %}" class="btn btn-success">
+      <i class="bi bi-play-circle me-1"></i> Open the demo
+    </a>
+    {% endif %}
+    <a href="{{ source_url }}" class="btn btn-outline-light">
+      <i class="bi bi-github me-1"></i> Source on GitHub
+    </a>
+    {% if not user.is_authenticated %}
+    <a href="{% url 'register' %}" class="btn btn-outline-warning">Create an account</a>
+    <a href="{% url 'login' %}" class="btn btn-outline-secondary">Log in</a>
+    {% endif %}
+  </div>
+
+  <div class="card toc">
+    <div class="card-body py-2 small d-flex gap-3 flex-wrap">
+      <a href="#demo">The demo</a>
+      <a href="#features">What it does</a>
+      <a href="#loop">A training week</a>
+      <a href="#ladders">Workouts and ladders</a>
+      <a href="#numbers">How the numbers are computed</a>
+      <a href="#models">Data models</a>
+      <a href="#code">Code layout</a>
+      <a href="#contributing">Contributing</a>
+    </div>
+  </div>
+
+  {# ── Demo ─────────────────────────────────────────────────────────────── #}
+  <h2 id="demo">The demo</h2>
+  {% if demo.enabled %}
+  <p>
+    <a href="{% url 'demo' %}">/demo/</a> logs you in as a shared demo rider. No sign-up.
+    The account holds three months of generated rides with second-by-second
+    power and heart rate, 18 months of FTP and weight history, an adopted plan,
+    four weeks of completed workouts and four weeks of planned ones.
+  </p>
+  <ul>
+    <li>The data is made up. It is generated from interval targets by
+      <code>apps/demo/seed.py</code>, so the charts behave like a real athlete's.</li>
+    <li>You can change anything: rate rides, edit FTP, drag workouts around the
+      calendar, download workout files.</li>
+    <li>Everything is wiped and rebuilt every hour, on the hour. Other visitors
+      share the same account, so you may see their edits until then.</li>
+    <li>Connecting Strava is switched off for the demo account. Create your own
+      account for that.</li>
+  </ul>
+  {% else %}
+  <p>The demo account is not enabled on this install.</p>
+  {% endif %}
+
+  {# ── Features ─────────────────────────────────────────────────────────── #}
+  <h2 id="features">What it does</h2>
+  <div class="row g-3">
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-house me-1"></i> Dashboard</h3>
+        <p class="small mb-0">This week's workouts, what is coming up, recent rides, and your
+          progression score in each zone.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-journal-text me-1"></i> Plans and workout library</h3>
+        <p class="small mb-0">{{ workout_count|default:rung_count }} workouts across {{ zones|length }} zones.
+          Each workout page shows the intervals in % FTP and in your watts, a
+          predicted difficulty, and file downloads. A plan places workouts on
+          weeks and days; adopting one copies it onto your calendar.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-calendar3 me-1"></i> Calendar</h3>
+        <p class="small mb-0">Drag workouts from the library onto days, move them, mark them
+          done. Each day is shaded by projected form (TSB) and each planned
+          workout shows how hard it is likely to feel that day.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-heart-pulse me-1"></i> Fatigue</h3>
+        <p class="small mb-0">Fitness (CTL), fatigue (ATL) and form (TSB) from recorded rides,
+          projected forward using the planned workouts. Below it, a best-of
+          power curve over the last 30 to 90 days and an FTP estimate.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-activity me-1"></i> Activity pages</h3>
+        <p class="small mb-0">Power trace, heart rate, the ride's own power curve, an FTP
+          estimate (adjusted by how hard the heart rate says you were working),
+          your form on that day, and a 1&ndash;10 effort rating you can set.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-arrow-repeat me-1"></i> Strava sync</h3>
+        <p class="small mb-0">Connect Strava and sync. Rides come in with power and heart-rate
+          streams. Rides without a power meter get a heart-rate based load
+          instead, so they still count toward fatigue.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-download me-1"></i> Workout export</h3>
+        <p class="small mb-0">
+          {% for f in export_formats %}<code>{{ f.extension }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}
+          files with targets set from your FTP, for
+          {% for f in export_formats %}{{ f.used_by }}{% if not forloop.last %}; {% endif %}{% endfor %}.</p>
+      </div></div>
+    </div>
+    <div class="col-md-6">
+      <div class="card h-100"><div class="card-body">
+        <h3><i class="bi bi-person-circle me-1"></i> Profile</h3>
+        <p class="small mb-0">FTP history (every test, dated, with its source), weight history,
+          max and resting heart rate, and the per-zone progression scores.
+          Rides are scored against the FTP that was in effect on the day.</p>
+      </div></div>
+    </div>
+  </div>
+
+  <p class="mt-3 small">
+    Things it does not do, on purpose: no in-app workout player, no trainer
+    control, no automatic daily re-planning, no native mobile app, no social
+    feed, cycling only. The reasoning is in
+    <a href="{{ source_url }}/blob/main/docs/product-model.md">docs/product-model.md</a>.
+  </p>
+
+  {# ── Loop ─────────────────────────────────────────────────────────────── #}
+  <h2 id="loop">A training week</h2>
+  <ol>
+    <li><strong>Plan.</strong> Build or adjust the week on the calendar, by hand or from a plan.</li>
+    <li><strong>Take it with you.</strong> Download the workout file, or read the targets off the screen.</li>
+    <li><strong>Ride.</strong> Zwift, road, head unit. Not here.</li>
+    <li><strong>It comes back.</strong> The ride syncs device &rarr; Strava &rarr; this app as a power and heart-rate series.</li>
+    <li><strong>Check in.</strong> Look at fatigue and the power curve, rate the effort, and adjust what is next.</li>
+  </ol>
+  <p class="small">
+    Matching a synced ride to the workout that was planned for it is not built
+    yet. The link exists in the data model (<code>ScheduledWorkout.activity</code>)
+    and the demo data fills it in, but for real accounts you tick workouts off by hand.
+  </p>
+
+  {# ── Ladders ──────────────────────────────────────────────────────────── #}
+  <h2 id="ladders">Workouts and progression ladders</h2>
+  <p>
+    Each zone has a ladder of workouts, easiest to hardest. You have a
+    progression score from 1.0 to 10.0 in each zone, and the score picks your
+    rung: the highest one whose threshold is at or below your score. Thresholds
+    are not evenly spaced, because some steps are bigger than others (4&times;5 min
+    to 3&times;6 min at VO2 max is a bigger jump than 3&times;6 to 4&times;6). Scores are
+    set by hand on the profile page for now.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle">
+      <thead><tr><th>Zone</th><th>% FTP</th><th>Rungs</th><th>First rung</th><th>Last rung</th></tr></thead>
+      <tbody>
+        {% for z in zones %}
+        <tr>
+          <td><span class="zone-dot" style="background:{{ z.color }}"></span>{{ z.label }}</td>
+          <td>{{ z.power }}</td>
+          <td>{{ z.rungs }}</td>
+          <td class="small">{{ z.first }}</td>
+          <td class="small">{{ z.last }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    This table is read from <code>engine/progressions.py</code>. Every workout adds a
+    10-minute warm-up and cool-down around the main set.
+    {% if plans %}Plans on this install:
+      {% for plan in plans %}<a href="{% url 'plan_detail' plan.slug %}">{{ plan.name }}</a>
+      ({{ plan.duration_weeks }} weeks){% if not forloop.last %}, {% endif %}{% endfor %}.
+    {% endif %}
+  </p>
+
+  {# ── Numbers ──────────────────────────────────────────────────────────── #}
+  <h2 id="numbers">How the numbers are computed</h2>
+  <p>All of this lives in the <code>engine/</code> package as plain functions with unit tests.</p>
+
+  <h3>Training load (TSS)</h3>
+<pre>IF  = NP / FTP                      NP = normalized power, FTP as of the ride date
+TSS = seconds &times; NP &times; IF / (FTP &times; 3600) &times; 100      one hour at FTP = 100</pre>
+  <p class="small">
+    With no power data, load comes from heart rate instead: the fraction of
+    heart-rate reserve, weighted exponentially (TRIMP) and scaled so an hour at
+    about 90% of reserve is 100. Power-based TSS is always preferred when both exist.
+  </p>
+
+  <h3>Fitness, fatigue, form</h3>
+<pre>CTL (fitness) = exponentially weighted average of daily TSS, 42-day time constant
+ATL (fatigue) = the same with a 7-day time constant
+TSB (form)    = CTL &minus; ATL</pre>
+  <p class="small">
+    This is the Banister impulse-response model. Past days use recorded rides;
+    future days use the estimated TSS of planned workouts. Form is labelled
+    fresh above {{ tsb_zones.fresh }}, neutral above {{ tsb_zones.neutral }},
+    tired above {{ tsb_zones.tired }}, and overreached below that.
+  </p>
+
+  <h3>Power curve and FTP estimate</h3>
+  <p class="small">
+    The power curve is the best average power for each duration from 1 second
+    up to the length of the ride. The profile on the fatigue page takes the
+    best value at each duration across all rides in the window and says which
+    ride it came from. FTP is estimated as 95% of best 20-minute power, or best
+    60-minute power if that is lower. On a single ride the estimate is scaled up
+    (by at most 15%) when average heart rate shows the effort was not maximal.
+  </p>
+
+  <h3>Predicted difficulty</h3>
+  <p class="small">
+    For a workout on a given day the app gives a probability for each of
+    {{ difficulty_labels|join:", " }}. It starts from the gap between the
+    workout's score and your score in that zone (one point of gap is about one
+    level), shifts harder when form is negative (TSB &minus;30 is about one level)
+    and for workouts with a higher intended effort. It is a simple formula, not
+    something fitted to data.
+  </p>
+
+  {# ── Models ───────────────────────────────────────────────────────────── #}
+  <h2 id="models">Data models</h2>
+  <p>Ten tables. Lines are foreign keys; everything an athlete owns hangs off <code>User</code>.</p>
+
+  <div class="card model-diagram"><div class="card-body">
+    <svg viewBox="0 0 740 420" role="img" aria-label="Diagram of the data models and their relationships">
+      <g class="edge">
+        <line x1="100" y1="70" x2="240" y2="130"/>
+        <line x1="280" y1="70" x2="280" y2="130"/>
+        <line x1="460" y1="70" x2="320" y2="130"/>
+        <line x1="100" y1="240" x2="240" y2="180"/>
+        <line x1="280" y1="240" x2="280" y2="180"/>
+        <line x1="460" y1="240" x2="320" y2="180"/>
+        <line x1="180" y1="265" x2="200" y2="265"/>
+        <line x1="280" y1="290" x2="280" y2="350"/>
+        <line x1="540" y1="265" x2="560" y2="265"/>
+        <line x1="640" y1="350" x2="640" y2="290"/>
+        <line x1="560" y1="375" x2="360" y2="375"/>
+      </g>
+      <text class="edge-label" x="460" y="368" text-anchor="middle">which workout</text>
+      <text class="edge-label" x="288" y="324">which workout</text>
+      <text class="edge-label" x="648" y="324">in which plan</text>
+      <text class="edge-label" x="190" y="232" text-anchor="middle">0..1</text>
+
+      <g>
+        <rect class="box" x="20" y="20" width="160" height="50" rx="6"/>
+        <text x="100" y="42" text-anchor="middle">FTPHistory</text>
+        <text class="sub" x="100" y="59" text-anchor="middle">watts, date, source</text>
+
+        <rect class="box" x="200" y="20" width="160" height="50" rx="6"/>
+        <text x="280" y="42" text-anchor="middle">WeightHistory</text>
+        <text class="sub" x="280" y="59" text-anchor="middle">kg, date</text>
+
+        <rect class="box" x="380" y="20" width="160" height="50" rx="6"/>
+        <text x="460" y="42" text-anchor="middle">UserProgressionScores</text>
+        <text class="sub" x="460" y="59" text-anchor="middle">one score per zone</text>
+
+        <rect class="box box-user" x="200" y="130" width="160" height="50" rx="6"/>
+        <text x="280" y="152" text-anchor="middle">User</text>
+        <text class="sub" x="280" y="169" text-anchor="middle">HR limits, Strava tokens</text>
+
+        <rect class="box" x="20" y="240" width="160" height="50" rx="6"/>
+        <text x="100" y="262" text-anchor="middle">Activity</text>
+        <text class="sub" x="100" y="279" text-anchor="middle">a ride that happened</text>
+
+        <rect class="box" x="200" y="240" width="160" height="50" rx="6"/>
+        <text x="280" y="262" text-anchor="middle">ScheduledWorkout</text>
+        <text class="sub" x="280" y="279" text-anchor="middle">a workout on a date</text>
+
+        <rect class="box" x="380" y="240" width="160" height="50" rx="6"/>
+        <text x="460" y="262" text-anchor="middle">UserPlan</text>
+        <text class="sub" x="460" y="279" text-anchor="middle">plan + start date</text>
+
+        <rect class="box" x="560" y="240" width="160" height="50" rx="6"/>
+        <text x="640" y="262" text-anchor="middle">TrainingPlan</text>
+        <text class="sub" x="640" y="279" text-anchor="middle">name, weeks, hours</text>
+
+        <rect class="box" x="200" y="350" width="160" height="50" rx="6"/>
+        <text x="280" y="372" text-anchor="middle">WorkoutBlock</text>
+        <text class="sub" x="280" y="389" text-anchor="middle">zone + ladder score</text>
+
+        <rect class="box" x="560" y="350" width="160" height="50" rx="6"/>
+        <text x="640" y="372" text-anchor="middle">PlanBlock</text>
+        <text class="sub" x="640" y="389" text-anchor="middle">week, day of week</text>
+      </g>
+    </svg>
+  </div></div>
+
+  <div class="table-responsive mt-3">
+    <table class="table table-sm align-top">
+      <thead><tr><th>Model</th><th>App</th><th>What a row is</th></tr></thead>
+      <tbody>
+        <tr><td><code>User</code></td><td>accounts</td>
+          <td>An athlete: login, max and resting heart rate, Strava OAuth tokens. Current FTP and
+            weight are not columns; they are the newest rows in the two history tables.</td></tr>
+        <tr><td><code>FTPHistory</code></td><td>accounts</td>
+          <td>One FTP value effective from a date, with where it came from (ramp test, 20-minute
+            test, manual&hellip;). A ride is scored with the FTP in effect on its date.</td></tr>
+        <tr><td><code>WeightHistory</code></td><td>accounts</td>
+          <td>One body weight on a date. Used for W/kg.</td></tr>
+        <tr><td><code>UserProgressionScores</code></td><td>plans</td>
+          <td>One row per athlete with a 1.0&ndash;10.0 score for each of the seven zones.</td></tr>
+        <tr><td><code>WorkoutBlock</code></td><td>plans</td>
+          <td>One rung of one zone's ladder, identified by (zone, score). The interval structure
+            is not stored: it is computed from those two values. Duration and estimated TSS are
+            cached on the row.</td></tr>
+        <tr><td><code>TrainingPlan</code></td><td>plans</td>
+          <td>A named multi-week plan.</td></tr>
+        <tr><td><code>PlanBlock</code></td><td>plans</td>
+          <td>One workout placed on a week number and weekday within a plan.</td></tr>
+        <tr><td><code>UserPlan</code></td><td>plans</td>
+          <td>An athlete following a plan from a start date. One is active at a time.</td></tr>
+        <tr><td><code>ScheduledWorkout</code></td><td>scheduler</td>
+          <td>A workout on a calendar date for an athlete, with notes, a done flag, and an
+            optional link to the <code>Activity</code> that fulfilled it.</td></tr>
+        <tr><td><code>Activity</code></td><td>integrations</td>
+          <td>A completed ride from a source (Strava today). Summary numbers (duration, NP, IF,
+            TSS, heart rate), second-by-second power and heart-rate streams as JSON, a 1&ndash;10
+            perceived effort and where that rating came from, and the raw source payload.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  {# ── Code ─────────────────────────────────────────────────────────────── #}
+  <h2 id="code">Code layout</h2>
+  <p>
+    Django 5 on Python 3.12, PostgreSQL in production and SQLite for local
+    work, server-rendered templates with Bootstrap, Chart.js and FullCalendar.
+    The code is in two layers.
+  </p>
+
+  <h3><code>engine/</code>: the maths, no Django</h3>
+  <p class="small">Plain functions and dataclasses. Nothing in here may import Django or the apps; a test enforces it.</p>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <tbody>
+        <tr><td><code>engine/progressions.py</code></td><td>Zone ladders; score &rarr; interval structure, duration, estimated TSS</td></tr>
+        <tr><td><code>engine/tss.py</code></td><td>Normalized power, intensity factor, TSS</td></tr>
+        <tr><td><code>engine/banister.py</code></td><td>CTL / ATL / TSB</td></tr>
+        <tr><td><code>engine/power.py</code></td><td>Power curve, merged power profile, FTP estimate</td></tr>
+        <tr><td><code>engine/hr.py</code></td><td>Heart-rate TSS, effort estimate from HR, HR-adjusted FTP</td></tr>
+        <tr><td><code>engine/difficulty.py</code></td><td>Predicted difficulty distribution</td></tr>
+        <tr><td><code>engine/exports/</code></td><td>ZWO, ERG and FIT writers, plus the registry of formats</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="mt-4"><code>apps/</code>: Django apps</h3>
+  <p class="small">Each owns its models, views and URLs, fetches rows, and calls the engine.</p>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <tbody>
+        <tr><td><code>apps/accounts</code></td><td>User, FTP and weight history, login, registration, profile</td></tr>
+        <tr><td><code>apps/plans</code></td><td>Workout library, plans, progression scores</td></tr>
+        <tr><td><code>apps/scheduler</code></td><td>Calendar and its JSON API</td></tr>
+        <tr><td><code>apps/integrations</code></td><td>The Activity model, activity pages, and one subpackage per data source (<code>strava/</code>)</td></tr>
+        <tr><td><code>apps/fatigue</code></td><td>Fatigue page and its JSON APIs; the queries that turn rows into daily load</td></tr>
+        <tr><td><code>apps/difficulty</code></td><td>Gathers an athlete's scores and form for the difficulty model</td></tr>
+        <tr><td><code>apps/devices</code></td><td>Workout file download endpoint</td></tr>
+        <tr><td><code>apps/demo</code></td><td>Demo login, banner, and the data generator</td></tr>
+        <tr><td><code>apps/pages</code></td><td>Dashboard and this page</td></tr>
+        <tr><td><code>apps/mock_strava</code></td><td>A fake Strava API, loaded only for tests</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  {# ── Contributing ─────────────────────────────────────────────────────── #}
+  <h2 id="contributing">Contributing</h2>
+  <p>
+    The repository is <a href="{{ source_url }}">{{ source_url }}</a>.
+    <a href="{{ source_url }}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> has the setup
+    and the rules; <a href="{{ source_url }}/blob/main/docs/architecture.md">docs/architecture.md</a>
+    has the longer version of the layout above. Most changes fit in one place:
+  </p>
+  <ul>
+    <li><strong>A new export format</strong>: one file in <code>engine/exports/</code> and one registry entry.</li>
+    <li><strong>A better fatigue, FTP or difficulty model</strong>: one module in <code>engine/</code>, tested without a database.</li>
+    <li><strong>A new ladder or a changed rung</strong>: the <code>LADDERS</code> table in <code>engine/progressions.py</code>.</li>
+    <li><strong>A new data source</strong> (Garmin, file upload): a subpackage beside <code>apps/integrations/strava/</code> that writes <code>Activity</code> rows.</li>
+    <li><strong>A new plan</strong>: a plan definition in <code>apps/plans/management/commands/seed_plans.py</code>.</li>
+  </ul>
+  <pre>git clone {{ source_url }}.git && cd training-app
+uv sync --extra dev
+uv run python manage.py migrate
+uv run python manage.py setup_demo      # workout library + demo rider
+uv run python manage.py runserver       # then open http://localhost:8000/demo/
+uv run pytest tests/unit tests/views</pre>
+
+  <h2 id="credits">Credits</h2>
+  <ul class="small">
+    <li>Workout ladders and the plan: Jem Arnold,
+      <a href="https://sparecycles.blog/2022/01/02/sustainable-training/">Sustainable Training</a>.</li>
+    <li>TSS, NP, IF: Andrew Coggan and Hunter Allen, <em>Training and Racing with a Power Meter</em>.</li>
+    <li>CTL / ATL / TSB: Banister et al. (1975), "A systems model of training for athletic performance."</li>
+    <li>Built by <a href="https://andyreagan.com">Andy Reagan</a>.</li>
+  </ul>
+
+</div>
+{% endblock %}

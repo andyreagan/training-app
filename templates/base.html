@@ -12,37 +12,11 @@
 </head>
 <body>
 
-{% if request.is_demo %}
-<div id="demo-banner" class="demo-banner d-flex align-items-center justify-content-between px-3 py-2 gap-3 flex-wrap">
-  <div class="d-flex align-items-center gap-2 flex-wrap">
-    <i class="bi bi-eye fs-5"></i>
-    <span>
-      <strong>Live demo</strong> — explore freely. Data resets every hour.
-    </span>
-    <span class="d-flex align-items-center gap-1">
-      Login:
-      <code class="demo-cred" data-value="demo@example.com">demo@example.com</code>
-      <button class="demo-copy-btn" title="Copy email" onclick="demoCopy(this)">
-        <i class="bi bi-clipboard"></i>
-      </button>
-    </span>
-    <span class="d-flex align-items-center gap-1">
-      Password:
-      <code class="demo-cred" data-value="demo1234">demo1234</code>
-      <button class="demo-copy-btn" title="Copy password" onclick="demoCopy(this)">
-        <i class="bi bi-clipboard"></i>
-      </button>
-    </span>
-  </div>
-  <a href="{% url 'register' %}" class="btn btn-sm btn-warning fw-semibold text-dark">
-    <i class="bi bi-person-plus me-1"></i> Create free account
-  </a>
-</div>
-{% endif %}
+{% if demo.active %}{% include "demo/_banner.html" %}{% endif %}
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom border-secondary">
   <div class="container-fluid">
-    <a class="navbar-brand fw-bold" href="{% url 'dashboard' %}">
+    <a class="navbar-brand fw-bold" href="{% url 'home' %}">
       <i class="bi bi-bicycle text-warning"></i> Training
     </a>
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
@@ -76,6 +50,11 @@
             <i class="bi bi-arrow-repeat"></i> Integrations
           </a>
         </li>
+        <li class="nav-item">
+          <a class="nav-link {% block nav_about %}{% endblock %}" href="{% url 'about' %}">
+            <i class="bi bi-info-circle"></i> About
+          </a>
+        </li>
       </ul>
       <ul class="navbar-nav ms-auto align-items-center gap-2">
         {% if user.ftp %}
@@ -97,6 +76,8 @@
       </ul>
       {% else %}
       <ul class="navbar-nav ms-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'about' %}">About</a></li>
+        {% if demo.enabled %}<li class="nav-item"><a class="nav-link" href="{% url 'demo' %}">Demo</a></li>{% endif %}
         <li class="nav-item"><a class="nav-link" href="{% url 'login' %}">Log in</a></li>
         <li class="nav-item"><a class="nav-link" href="{% url 'register' %}">Register</a></li>
       </ul>
@@ -116,19 +97,12 @@
   {% block content %}{% endblock %}
 </main>
 
+<footer class="site-footer container-fluid px-4 py-3 small text-muted d-flex gap-3 flex-wrap">
+  <a href="{% url 'about' %}" class="text-reset">About</a>
+  <a href="{{ source_url }}" class="text-reset"><i class="bi bi-github"></i> Source</a>
+</footer>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 {% block extra_js %}{% endblock %}
-{% if request.is_demo %}
-<script>
-function demoCopy(btn) {
-  const cred = btn.previousElementSibling.dataset.value;
-  navigator.clipboard.writeText(cred).then(() => {
-    const icon = btn.querySelector('i');
-    icon.className = 'bi bi-clipboard-check';
-    setTimeout(() => { icon.className = 'bi bi-clipboard'; }, 1500);
-  });
-}
-</script>
-{% endif %}
 </body>
 </html>

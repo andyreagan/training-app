@@ -3,14 +3,7 @@ from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404
 
 from apps.plans.models import WorkoutBlock
-
-from .generators import generate_erg, generate_fit, generate_zwo
-
-FORMATS = {
-    "zwo": ("application/xml", ".zwo", generate_zwo),
-    "erg": ("text/plain", ".erg", generate_erg),
-    "fit": ("application/octet-stream", ".fit", generate_fit),
-}
+from engine.exports import FORMATS
 
 
 @login_required
@@ -21,18 +14,16 @@ def download_workout(request, pk, fmt):
     The interval structure comes from the WorkoutBlock's progression score.
     Absolute power targets are computed from the athlete's FTP (defaults to
     250 W if none is set — the reference FTP used throughout the system).
+
+    Formats are looked up in ``engine.exports.FORMATS``.
     """
-    fmt = fmt.lower()
-    if fmt not in FORMATS:
+    export = FORMATS.get(fmt.lower())
+    if export is None:
         raise Http404(f"Unknown format: {fmt!r}")
 
     workout = get_object_or_404(WorkoutBlock, pk=pk)
-    content_type, ext, generator = FORMATS[fmt]
+    data = export.generate(workout, ftp=request.user.ftp or 250)
 
-    ftp = request.user.ftp or 250
-    data = generator(workout, ftp=ftp)
-
-    filename = f"{workout.slug}{ext}"
-    response = HttpResponse(data, content_type=content_type)
-    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response = HttpResponse(data, content_type=export.content_type)
+    response["Content-Disposition"] = f'attachment; filename="{workout.slug}{export.extension}"'
     return response

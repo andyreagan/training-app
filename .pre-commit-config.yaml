@@ -37,4 +37,4 @@ repos:
         pass_filenames: false
         # .venv gives ty the Django/requests stubs for import resolution.
         # Skip migrations and tests — too much dynamism for ty at this stage.
-        args: [--python, .venv, apps, config]
+        args: [--python, .venv, apps, config, engine]

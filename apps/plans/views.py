@@ -115,20 +115,9 @@ def workout_detail(request, pk):
     # Difficulty prediction for authenticated users
     difficulty = None
     if request.user.is_authenticated:
-        from apps.difficulty.predict import predict as predict_difficulty
-        from apps.fatigue.queries import tsb_for_date
-        from apps.plans.models import UserProgressionScores
+        from apps.difficulty.queries import predict_for_user
 
-        scores_obj, _ = UserProgressionScores.objects.get_or_create(user=request.user)
-        user_score = scores_obj.score_for(workout.category)
-        tsb = tsb_for_date(request.user, datetime.date.today())
-
-        difficulty = predict_difficulty(
-            workout_score=workout.progression_score,
-            user_score=user_score,
-            tsb=tsb,
-            intended_effort=workout.intended_effort,
-        )
+        difficulty = predict_for_user(request.user, workout)
 
     return render(
         request,

@@ -123,7 +123,7 @@ class TestEffortRating:
 
     def test_manual_rating_not_overwritten_by_strava(self, user):
         """Once user manually rates, Strava sync should not overwrite."""
-        from apps.integrations.strava.views import _upsert_activity
+        from apps.integrations.strava.sync import upsert_activity
 
         activity = _create_activity(user, perceived_effort=8)
         activity.effort_source = "manual"
@@ -143,7 +143,7 @@ class TestEffortRating:
             "type": "Ride",
             "perceived_exertion": 5,
         }
-        _upsert_activity(user, raw)
+        upsert_activity(user, raw)
 
         activity.refresh_from_db()
         assert activity.perceived_effort == 8  # should NOT be overwritten
@@ -151,7 +151,7 @@ class TestEffortRating:
 
     def test_strava_rpe_synced_when_no_manual(self, user):
         """Strava perceived_exertion should be stored if no manual rating exists."""
-        from apps.integrations.strava.views import _upsert_activity
+        from apps.integrations.strava.sync import upsert_activity
 
         raw = {
             "id": "strava-rpe-test",
@@ -166,7 +166,7 @@ class TestEffortRating:
             "type": "Ride",
             "perceived_exertion": 7,
         }
-        _upsert_activity(user, raw)
+        upsert_activity(user, raw)
 
         activity = Activity.objects.get(external_id="strava-rpe-test")
         assert activity.perceived_effort == 7

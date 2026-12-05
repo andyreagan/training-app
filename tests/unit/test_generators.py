@@ -10,10 +10,10 @@ from xml.etree import ElementTree as ET
 
 import pytest
 
-from apps.devices.generators.erg import generate_erg
-from apps.devices.generators.fit import generate_fit
-from apps.devices.generators.zwo import generate_zwo
-from apps.plans.progressions import compute_structure
+from engine.exports.erg import generate_erg
+from engine.exports.fit import generate_fit
+from engine.exports.zwo import generate_zwo
+from engine.progressions import compute_structure
 
 
 def _make_workout(category: str = "vo2max", score: float = 5.0) -> types.SimpleNamespace:

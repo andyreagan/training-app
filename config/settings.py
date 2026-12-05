@@ -30,6 +30,8 @@ INSTALLED_APPS = [
     "apps.integrations",
     "apps.fatigue",
     "apps.difficulty",
+    "apps.demo",
+    "apps.pages",
 ]
 
 # Include mock Strava app when testing or explicitly requested
@@ -47,7 +49,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Must come after AuthenticationMiddleware
-    "apps.accounts.middleware.DemoModeMiddleware",
+    "apps.demo.middleware.DemoModeMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -63,6 +65,8 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "apps.demo.context_processors.demo",
+                "apps.pages.context_processors.site",
             ],
         },
     },
@@ -86,7 +90,7 @@ else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
-            "NAME": BASE_DIR / "db.sqlite3",
+            "NAME": os.environ.get("SQLITE_PATH", BASE_DIR / "db.sqlite3"),
         }
     }
 
@@ -127,6 +131,12 @@ STRAVA_REDIRECT_URI = os.environ.get(
 # Override to point at a mock Strava server for testing (e.g. "http://localhost:8000/mock-strava")
 STRAVA_BASE_URL = os.environ.get("STRAVA_BASE_URL", "https://www.strava.com")
 
-# Demo mode
+# Demo mode (apps/demo).  The demo user only exists once `setup_demo` has run.
+DEMO_ENABLED = os.environ.get("DEMO_ENABLED", "true").lower() == "true"
 DEMO_USERNAME = os.environ.get("DEMO_USERNAME", "demo")
 DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "demo1234")
+DEMO_EMAIL = os.environ.get("DEMO_EMAIL", "demo@example.com")
+DEMO_RESET_SECONDS = int(os.environ.get("DEMO_RESET_SECONDS", "3600"))
+
+# Shown on the About page and in the footer
+SOURCE_URL = os.environ.get("SOURCE_URL", "https://github.com/andyreagan/training-app")

@@ -6,7 +6,7 @@ Pure math — no database, no Django ORM.
 
 import datetime
 
-from apps.fatigue.power import (
+from engine.power import (
     ActivityCurveInput,
     MergedCurvePoint,
     PowerCurvePoint,
@@ -333,3 +333,24 @@ class TestBuildPowerProfile:
         profile = build_power_profile([inp])
         assert profile.activity_curves[0].perceived_effort == 8
         assert profile.activity_curves[0].tsb == 5.0
+
+
+class TestMergedCurveIsMonotonic:
+    def test_short_easy_ride_does_not_dent_the_curve(self):
+        """A 40-min spin reports a 2400 s point; a hard 60-min ride does not."""
+        hard = ActivityCurveInput(
+            date=datetime.date(2026, 1, 1),
+            activity_name="hard",
+            curve=[PowerCurvePoint(1200, 260.0), PowerCurvePoint(3600, 240.0)],
+        )
+        easy = ActivityCurveInput(
+            date=datetime.date(2026, 1, 2),
+            activity_name="easy",
+            curve=[PowerCurvePoint(1200, 125.0), PowerCurvePoint(2400, 120.0)],
+        )
+        merged = merge_power_curves([hard, easy])
+        watts = [p.watts for p in merged]
+        assert watts == sorted(watts, reverse=True)
+        at_2400 = next(p for p in merged if p.duration_seconds == 2400)
+        assert at_2400.watts == 240.0
+        assert at_2400.source_name == "hard"

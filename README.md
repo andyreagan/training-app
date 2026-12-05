@@ -1,70 +1,118 @@
-# training.andyreagan.com
+# training-app
 
-A personal cycling training app: Strava sync, fatigue monitoring (Banister CTL/ATL/TSB),
-power analysis, FTP history, HR-based TSS, difficulty prediction, and a training calendar.
+A planning and analytics tool for cyclists who train with power: a workout
+library built on progression ladders, a training calendar, Strava sync,
+fatigue tracking (CTL/ATL/TSB), power curves and FTP estimates, HR-based load
+for rides without a power meter, difficulty prediction, and ZWO/ERG/FIT
+workout export.
 
-## Quick start (local dev)
+Running at **https://training.andyreagan.com**.
+
+- Try it without signing up: https://training.andyreagan.com/demo/
+- What it does, how the numbers are computed, the data models:
+  https://training.andyreagan.com/about/
+- Why it is shaped the way it is: [docs/product-model.md](docs/product-model.md)
+- How the code is organised: [docs/architecture.md](docs/architecture.md)
+- How to contribute: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+## Quick start
+
+Needs [uv](https://docs.astral.sh/uv/) and Python 3.12. SQLite is used when no
+Postgres is configured, so there is nothing else to install.
 
 ```bash
 uv sync --extra dev
-python manage.py migrate
-python manage.py seed_plans          # populate workout library
-python manage.py createsuperuser
-python manage.py runserver
+uv run python manage.py migrate
+uv run python manage.py setup_demo     # workout library + a seeded demo rider
+uv run python manage.py runserver      # http://localhost:8000/demo/
+```
+
+For your own account instead of the demo: `python manage.py seed_plans`, then
+register at `/accounts/register/` (or `createsuperuser`).
+
+## Tests
+
+```bash
+uv run pytest tests/unit          # engine maths + module boundaries, no database
+uv run pytest tests/views         # Django views, demo mode, migrations
+uv run pytest tests/integration   # Strava sync against the bundled mock Strava
+uv run playwright install chromium && uv run pytest tests/e2e
+uv run ruff check . && uv run ruff format --check .
+```
+
+## Layout
+
+```
+engine/        the maths: plain Python, no Django (enforced by a test)
+  progressions.py   zone ladders: score → interval structure
+  tss.py            normalized power, IF, TSS
+  banister.py       CTL / ATL / TSB
+  power.py          power curve, power profile, FTP estimate
+  hr.py             HR-based TSS, effort from HR, HR-adjusted FTP
+  difficulty.py     predicted difficulty distribution
+  exports/          ZWO / ERG / FIT writers + format registry
+apps/          Django apps: models, views, URLs
+  accounts/         User, FTP + weight history, auth, profile
+  plans/            workout library, plans, progression scores
+  scheduler/        calendar + JSON API
+  integrations/     Activity model, activity pages, strava/ (OAuth, client, sync)
+  fatigue/          fatigue page + APIs; queries.py turns rows into daily load
+  difficulty/       gathers scores + form for the difficulty model
+  devices/          workout file download
+  demo/             demo login, banner, seeder, reset command
+  pages/            dashboard, About
+  mock_strava/      fake Strava API, tests only
+config/        settings, root URLs
+templates/     one folder per app
+tests/         unit / views / integration / e2e
+deploy/        deploy script
 ```
 
 ## Demo mode
 
-A live, read-only demo account is available at `/demo/`. It auto-logs you in
-as the `demo` user and shows 90 days of pre-seeded training data.
-
-### Seeding / resetting demo data
+`/demo/` logs a visitor in as a shared `demo` user. `apps/demo/seed.py`
+generates its data (three months of rides with power and HR streams, FTP and
+weight history, a plan, a calendar) relative to today, the same every time.
 
 ```bash
-python manage.py setup_demo          # create or reset demo user + data
-python manage.py setup_demo --quiet  # same, no output (for cron)
+python manage.py setup_demo          # create or reset once
+python manage.py setup_demo --loop   # reset now, then on every boundary
 ```
 
-**Cron — reset every hour on the production server:**
+In production the `demo-reset` service in `docker-compose.yml` runs the loop,
+so the account is rebuilt on the hour. The demo user can change anything it
+owns; it cannot connect Strava. A reset does not log visitors out.
 
-```cron
-0 * * * * /path/to/venv/bin/python /path/to/manage.py setup_demo --quiet
+| Variable             | Default            | Purpose                                   |
+|----------------------|--------------------|-------------------------------------------|
+| `DEMO_ENABLED`       | `true`             | `false` removes `/demo/` and the links    |
+| `DEMO_RESET_SECONDS` | `3600`             | reset interval, aligned to the clock      |
+| `DEMO_USERNAME`      | `demo`             | username of the demo account              |
+| `DEMO_PASSWORD`      | `demo1234`         | its password (not secret)                 |
+| `DEMO_EMAIL`         | `demo@example.com` | its email                                 |
+
+If nothing ever runs `setup_demo`, there is no demo user and `/demo/` just
+sends people to the login page.
+
+## Deployment
+
+Docker Compose: Postgres, the Django app under gunicorn, the demo reset loop,
+and a Cloudflare tunnel. Copy `.env.example` to `.env` on the host and fill it
+in, then from a checkout:
+
+```bash
+deploy/deploy.sh      # dumps the database, rsyncs the tree, rebuilds, smoke-tests
 ```
 
-### Environment variables
+`DEPLOY_HOST`, `DEPLOY_DIR` and `DEPLOY_URL` override the defaults. Database
+dumps land in `backups/` on the host (the last ten are kept).
 
-| Variable        | Default       | Purpose                              |
-|-----------------|---------------|--------------------------------------|
-| `DEMO_USERNAME` | `demo`        | Username for the demo account        |
-| `DEMO_PASSWORD` | `demo1234`    | Password shown in the demo banner    |
-| `DEMO_EMAIL`    | `demo@example.com` | Email for the demo account      |
+Strava needs an API application (`STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`)
+with the callback domain set to the site's host.
 
-### What the demo shows
+## Credits
 
-- 90 days of synthetic ride activities (power + HR streams, TSS, perceived effort)
-- FTP history across three test entries
-- Fatigue dashboard (CTL/ATL/TSB chart, power profile)
-- Training calendar with 4 weeks of upcoming workouts
-- Difficulty predictions per workout
-
-### What the demo user can do
-
-Everything a real user can — rate efforts, edit FTP, schedule workouts, update
-their profile, connect Strava. Changes are real and visible immediately.
-The `setup_demo` cron job wipes and re-seeds everything hourly, so no cleanup
-is needed.
-
-## Architecture
-
-See inline docstrings. Key files:
-
-```
-apps/fatigue/banister.py   — pure CTL/ATL/TSB engine (no Django)
-apps/fatigue/power.py      — power curves, FTP estimation (no Django)
-apps/fatigue/hr.py         — HR-based TSS, effort, FTP adjustment (no Django)
-apps/difficulty/predict.py — difficulty probability distribution (no Django)
-apps/fatigue/queries.py    — only file in fatigue/ that imports from other apps
-apps/scheduler/queries.py  — only file in scheduler/ that imports from other apps
-apps/accounts/middleware.py — DemoModeMiddleware
-apps/accounts/management/commands/setup_demo.py — demo seeder
-```
+Workout ladders and plan follow Jem Arnold's
+[Sustainable Training](https://sparecycles.blog/2022/01/02/sustainable-training/).
+TSS/NP/IF are from Coggan and Allen; CTL/ATL/TSB is the Banister
+impulse-response model.
