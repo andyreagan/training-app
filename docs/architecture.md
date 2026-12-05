@@ -72,7 +72,9 @@ Apps without models:
   `engine.difficulty`.
 - `devices`: one view that looks a format up in `engine.exports.FORMATS`.
 - `demo`: see below.
-- `pages`: dashboard and About. The About tables are built from
+- `pages`: dashboard, About, and one page per calculation under
+  `/about/calculations/` (registry in `apps/pages/calculations.py`; worked
+  examples are computed by the engine on each request). The About tables are built from
   `engine.progressions.LADDERS` and `engine.exports.FORMATS`, so they follow
   the code.
 

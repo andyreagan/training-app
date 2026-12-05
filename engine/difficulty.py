@@ -32,6 +32,13 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
+# Model parameters.  The centre of the distribution is
+#   CENTER_LEVEL + score gap − TSB / TSB_PER_LEVEL + (effort − 5) × EFFORT_SHIFT_PER_POINT
+CENTER_LEVEL = 3.0  # gap 0, TSB 0, effort 5 → centred on "Hard"
+TSB_PER_LEVEL = 30.0  # TSB of −30 makes a workout one level harder
+EFFORT_SHIFT_PER_POINT = 0.1  # each point of intended effort above 5
+TEMPERATURE = 0.8  # spread of the distribution; lower = more peaked
+
 DIFFICULTY_LABELS = {
     1: "Easy",
     2: "Moderate",
@@ -122,20 +129,20 @@ def predict(
     # ── Fatigue adjustment ────────────────────────────────────────────────
     # TSB of -30 adds about +1 level of difficulty.
     # TSB of +20 subtracts about -0.5 levels.
-    fatigue_shift = -tsb / 30.0
+    fatigue_shift = -tsb / TSB_PER_LEVEL
 
     # ── Effort adjustment ─────────────────────────────────────────────────
     # Intended effort above 5 (the midpoint) pushes toward harder.
     # Scale: effort 10 → +0.5 shift, effort 1 → -0.5 shift.
-    effort_shift = (intended_effort - 5) * 0.1
+    effort_shift = (intended_effort - 5) * EFFORT_SHIFT_PER_POINT
 
     # ── Combine into a location parameter ─────────────────────────────────
     # Center = 3.0 (Hard) when gap=0, fresh, moderate effort.
-    center = 3.0 + score_gap + fatigue_shift + effort_shift
+    center = CENTER_LEVEL + score_gap + fatigue_shift + effort_shift
 
     # ── Softmax over 5 levels ─────────────────────────────────────────────
     # Temperature controls spread — lower = more peaked.
-    temperature = 0.8
+    temperature = TEMPERATURE
     levels = [1, 2, 3, 4, 5]
     logits = [-((level - center) ** 2) / (2 * temperature**2) for level in levels]
 

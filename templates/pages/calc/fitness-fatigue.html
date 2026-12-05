@@ -1,0 +1,132 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    Three numbers per day, all computed from daily training load
+    (<a href="{% url 'calculation' 'tss' %}">TSS</a>, or
+    <a href="{% url 'calculation' 'hr-tss' %}">hrTSS</a> for rides without power):
+  </p>
+  <ul>
+    <li><strong>CTL</strong>, chronic training load, called fitness: a long-running average of daily load.</li>
+    <li><strong>ATL</strong>, acute training load, called fatigue: a short-running average of daily load.</li>
+    <li><strong>TSB</strong>, training stress balance, called form: fitness minus fatigue.</li>
+  </ul>
+
+  <h2>Formula</h2>
+<pre>CTL today = CTL yesterday + (TSS today &minus; CTL yesterday) / {{ ctl_tau }}
+ATL today = ATL yesterday + (TSS today &minus; ATL yesterday) / {{ atl_tau }}
+TSB today = CTL today &minus; ATL today</pre>
+  <ul>
+    <li>Both are exponentially weighted averages. They differ only in the time
+      constant: {{ ctl_tau }} days for CTL, {{ atl_tau }} days for ATL.</li>
+    <li>A rest day is a day with TSS 0. Several rides on one day are added together.</li>
+    <li>TSB includes the day's own ride, so it is form at the end of the day.</li>
+  </ul>
+
+  <h3>Labels for form</h3>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>TSB</th><th>Label</th></tr></thead>
+      <tbody>
+        <tr><td>above {{ tsb_zones.fresh }}</td><td>fresh</td></tr>
+        <tr><td>above {{ tsb_zones.neutral }}, up to {{ tsb_zones.fresh }}</td><td>neutral</td></tr>
+        <tr><td>above {{ tsb_zones.tired }}, up to {{ tsb_zones.neutral }}</td><td>tired</td></tr>
+        <tr><td>{{ tsb_zones.tired }} or below</td><td>overreached</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Worked example</h2>
+  <p>
+    A rider who has been averaging {{ start_load }} TSS a day (so CTL and ATL both
+    start at {{ start_load }}) does {{ build_weeks }} weeks of four rides a week worth
+    {{ build_rides|join:", " }} TSS, then {{ easy_weeks }} weeks of the same rides at
+    {{ easy_pct }}%.
+  </p>
+  <p class="small">
+    First ride, {{ first_ride.tss|floatformat:0 }} TSS on a Tuesday after a rest
+    day: CTL {{ first_ride.ctl }}, ATL {{ first_ride.atl }}, TSB {{ first_ride.tsb }}.
+  </p>
+  <canvas id="ff-chart" height="110" class="mb-3"></canvas>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>Week</th><th>Week's TSS</th><th>CTL</th><th>ATL</th><th>TSB</th><th>Form</th></tr></thead>
+      <tbody>
+        {% for w in weekly %}
+        <tr>
+          <td>{{ w.week }}</td><td>{{ w.tss }}</td><td>{{ w.ctl }}</td><td>{{ w.atl }}</td><td>{{ w.tsb }}</td>
+          <td>{% if w.zone == "danger" %}overreached{% else %}{{ w.zone }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Values are for the Sunday of each week, straight after the biggest ride, so
+    TSB is at its lowest point of the week. Fatigue levels off within about
+    three weeks; fitness is still rising after six. In the easy weeks fatigue
+    falls much faster than fitness, and form turns positive.
+  </p>
+
+  <h2>Where the inputs come from</h2>
+  <ul>
+    <li>Past days use recorded rides. Power TSS is used when a ride has it, hrTSS otherwise.</li>
+    <li>Future days use the estimated TSS of the workouts on your calendar,
+      which is how the fatigue chart can show a forecast.</li>
+    <li>A day with a recorded ride ignores what was planned for that day.</li>
+    <li>The calculation starts from zero 60 days before the first day shown, so
+      that fitness has mostly settled by the start of the chart.</li>
+  </ul>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li>The time constants are the same for everyone. They are not fitted to you.</li>
+    <li>It does not predict performance or FTP. This is the bookkeeping half of
+      Banister's model (load in, fitness and fatigue out) without the half that
+      fits those curves to test results.</li>
+    <li>A new account with less than about two months of rides will show fitness lower than it really is.</li>
+  </ul>
+
+  <h2>Reference</h2>
+  <p class="small">Banister et al. (1975), "A systems model of training for athletic performance."</p>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    The constants are <code>CTL_TAU</code>, <code>ATL_TAU</code> and <code>TSB_ZONES</code>.
+    The one function is <code>compute</code>.
+  </p>
+{% endblock %}
+
+{% block extra_js %}
+{{ chart|json_script:"ff-data" }}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const d = JSON.parse(document.getElementById('ff-data').textContent);
+  const line = (label, data, color) => ({
+    label, data, borderColor: color, backgroundColor: color, pointRadius: 0, borderWidth: 2, tension: 0.2,
+  });
+  new Chart(document.getElementById('ff-chart'), {
+    type: 'line',
+    data: {
+      labels: d.labels,
+      datasets: [
+        line('CTL (fitness)', d.ctl, '#60a5fa'),
+        line('ATL (fatigue)', d.atl, '#f472b6'),
+        line('TSB (form)', d.tsb, '#facc15'),
+      ],
+    },
+    options: {
+      animation: false,
+      plugins: { legend: { labels: { color: '#c5c9d3' } } },
+      scales: {
+        x: { ticks: { color: '#8b90a0', autoSkip: false, maxRotation: 0 }, grid: { color: '#23263a' } },
+        y: { ticks: { color: '#8b90a0' }, grid: { color: '#23263a' } },
+      },
+    },
+  });
+})();
+</script>
+{% endblock %}

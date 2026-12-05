@@ -30,6 +30,11 @@ from dataclasses import dataclass
 
 DEFAULT_RESTING_HR = 60
 
+# hrTSS = hours × f × e^(TRIMP_EXPONENT × f) × HRTSS_SCALE, f = fraction of HR reserve.
+# The scale is chosen so one hour at f = 0.90 (about threshold) is ~100.
+TRIMP_EXPONENT = 1.92
+HRTSS_SCALE = 19.7
+
 
 @dataclass
 class HrTSSResult:
@@ -89,10 +94,10 @@ def compute_hr_tss(
     # TRIMP-based formula scaled to approximate power-based TSS.
     # At threshold (~90% HRR), a 1-hour ride should produce ~100 TSS.
     # k = e^(1.92 × hr_fraction) is the exponential heart rate scaling.
-    k = math.exp(1.92 * hr_fraction)
+    k = math.exp(TRIMP_EXPONENT * hr_fraction)
     # Normalization constant: at hr_fraction=0.90, k=e^1.728≈5.63
     # We want: 1.0 hours × 0.90 × 5.63 × C ≈ 100 → C ≈ 19.7
-    hr_tss = duration_hours * hr_fraction * k * 19.7
+    hr_tss = duration_hours * hr_fraction * k * HRTSS_SCALE
 
     return HrTSSResult(
         hr_tss=round(hr_tss, 1),
@@ -125,7 +130,7 @@ def compute_hr_tss_from_stream(
         if hr <= 0:
             continue
         frac = max(0.0, min(1.0, (hr - resting_hr) / hr_reserve))
-        k = math.exp(1.92 * frac)
+        k = math.exp(TRIMP_EXPONENT * frac)
         total_weighted += frac * k
         valid_samples += 1
 
@@ -137,7 +142,7 @@ def compute_hr_tss_from_stream(
 
     # Each sample covers 1/(sample_rate × 3600) hours.
     # hrTSS = sum(frac_i × k_i) × 19.7 / (sample_rate × 3600)
-    hr_tss = total_weighted * 19.7 / (sample_rate * 3600)
+    hr_tss = total_weighted * HRTSS_SCALE / (sample_rate * 3600)
 
     return HrTSSResult(
         hr_tss=round(hr_tss, 1),
@@ -165,7 +170,7 @@ EFFORT_LABELS = {
 
 # Mapping from HR fraction (of reserve) to RPE 1–10.
 # Based on Borg's CR-10 scale correlation with %HRR.
-_HR_EFFORT_BREAKPOINTS = [
+HR_EFFORT_BREAKPOINTS = [
     (0.00, 1),
     (0.30, 2),
     (0.40, 3),
@@ -200,7 +205,7 @@ def estimate_effort_from_hr(
     hr_fraction = max(0.0, min(1.0, hr_fraction))
 
     effort = 1
-    for threshold, level in _HR_EFFORT_BREAKPOINTS:
+    for threshold, level in HR_EFFORT_BREAKPOINTS:
         if hr_fraction >= threshold:
             effort = level
 

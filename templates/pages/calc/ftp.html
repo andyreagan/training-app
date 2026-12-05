@@ -1,0 +1,114 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    FTP (functional threshold power) is roughly the power you can hold for an
+    hour. The site estimates it from the <a href="{% url 'calculation' 'power-curve' %}">power curve</a>
+    of a ride, or of all rides in a window, and shows the estimate next to the
+    FTP you have entered.
+  </p>
+  <p>
+    The estimate is a suggestion. It never changes your FTP. The FTP used for
+    <a href="{% url 'calculation' 'tss' %}">TSS</a> and for workout targets is
+    the one in your FTP history, which you edit on the profile page.
+  </p>
+
+  <h2>Methods</h2>
+  <p>Each method looks at best average power for one duration:</p>
+  <div class="table-responsive">
+    <table class="table table-sm">
+      <thead><tr><th>Method</th><th>What it does</th><th>Needs</th></tr></thead>
+      <tbody>
+        {% for m in methods %}
+        <tr><td><code>{{ m.name }}</code></td><td>{{ m.description }}</td><td>{{ m.durations }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Every method that has the data it needs produces an estimate, and the
+    lowest one is used. A ride shorter than the shortest duration above gives
+    no estimate.
+  </p>
+
+  <h2>Worked example</h2>
+  <p>
+    The ride from the <a href="{% url 'calculation' 'tss' %}">TSS page</a> (minutes at watts):
+    {% for m, w in blocks %}{{ m }}&nbsp;@&nbsp;{{ w }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>Method</th><th>Best power</th><th>Estimate</th></tr></thead>
+      <tbody>
+        {% for m in methods %}
+        <tr>
+          <td><code>{{ m.name }}</code></td>
+          <td>{% if m.raw %}{{ m.raw }} W{% else %}not enough data{% endif %}</td>
+          <td>{% if m.ftp %}{{ m.ftp }} W{% else %}none{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p>
+    Result: <strong>{{ chosen.ftp }} W</strong> from <code>{{ chosen.method }}</code>.
+    This was an interval session, not a test, so both numbers are below what the
+    rider could do in an all-out effort. That is the usual case: the estimate is
+    a floor unless the window contains a maximal 20- or 60-minute effort.
+  </p>
+
+  <h2>Heart-rate adjustment</h2>
+  <p>
+    On a single activity page, if the ride has heart rate and your profile has
+    a max HR, the estimate is scaled up when average heart rate says the ride
+    was not maximal:
+  </p>
+<pre>f     = (average HR &minus; resting HR) / (max HR &minus; resting HR)
+scale = 1 / (0.3 + 0.7 &times; f), at most +{{ hr_max_scale_pct }}%
+no estimate below f = {{ hr_min_pct }}%; no adjustment at f = {{ hr_no_adjust_pct }}% or above</pre>
+  <p>For the {{ chosen.ftp }} W estimate above, max HR {{ max_hr }}, resting HR {{ resting_hr }}:</p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>% of reserve</th><th>Average HR</th><th>Scale</th><th>Adjusted FTP</th><th>Confidence</th></tr></thead>
+      <tbody>
+        {% for row in hr_rows %}
+        <tr>
+          <td>{{ row.pct }}%</td><td>{{ row.bpm }} bpm</td>
+          {% if row.adjusted %}
+          <td>&times;{{ row.scale }}</td><td>{{ row.adjusted }} W</td><td>{{ row.confidence }}</td>
+          {% else %}
+          <td colspan="3" class="small">no estimate (too easy)</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Two rough edges are visible in the table. The cap is reached at about 81%
+    of reserve, so everything easier than that gets the same +{{ hr_max_scale_pct }}%.
+    And there is a step at {{ hr_no_adjust_pct }}%: just below it the estimate is
+    raised by about 4%, at it not at all. The formula is a rule of thumb, not
+    fitted to data.
+  </p>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li><strong>It does not predict.</strong> There is no model of how FTP will
+      change with training. The <a href="{% url 'calculation' 'fitness-fatigue' %}">fitness and fatigue</a>
+      numbers are not connected to FTP in either direction.</li>
+    <li>It does not update your FTP, or suggest a date for a change.</li>
+    <li>It does not fit a power-duration model. It reads two points off the curve.</li>
+    <li>The heart-rate adjustment uses the average HR of the whole ride, not of the 20 or 60 minutes the estimate came from.</li>
+  </ul>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    To add an estimation method, write one function that takes best power by
+    duration and returns an estimate, and append it to the <code>METHODS</code>
+    list in that file. The method table and worked example on this page are
+    built from that list, so a new method shows up here without editing the page.
+  </p>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    Training Stress Score (TSS) is one number for how much a ride took out of
+    you. It combines how long the ride was with how hard it was relative to
+    your FTP. One hour at exactly FTP is 100.
+  </p>
+
+  <h2>Formula</h2>
+<pre>NP  = ( mean of (30-second rolling average power)^4 ) ^ (1/4)
+IF  = NP / FTP
+TSS = seconds &times; NP &times; IF / (FTP &times; 3600) &times; 100</pre>
+  <ul>
+    <li><strong>NP</strong> (normalized power) weights hard efforts more than
+      average power does, because the 30-second averages are raised to the
+      fourth power before being averaged.</li>
+    <li><strong>IF</strong> (intensity factor) is NP as a fraction of FTP.</li>
+    <li><strong>FTP</strong> is the value in your FTP history on the date of the
+      ride, not today's value.</li>
+  </ul>
+
+  <h2>Worked example</h2>
+  <p>
+    A {{ minutes }}-minute ride at an FTP of {{ ftp }} W, made of these blocks
+    (minutes at watts):
+    {% for m, w in blocks %}{{ m }}&nbsp;@&nbsp;{{ w }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <tbody>
+        <tr><td>Average power</td><td>{{ avg_power }} W</td></tr>
+        <tr><td>Normalized power</td><td>{{ np }} W</td></tr>
+        <tr><td>Intensity factor</td><td>{{ result.intensity_factor }}</td></tr>
+        <tr><td>TSS</td><td>{{ result.tss }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Using average power in place of NP would give {{ tss_from_avg }}. The gap is
+    the effect of the intervals.
+  </p>
+
+  <h3>One hour at a steady power</h3>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>% of FTP</th><th>IF</th><th>TSS</th></tr></thead>
+      <tbody>
+        {% for row in hour_table %}
+        <tr><td>{{ row.pct }}%</td><td>{{ row.if }}</td><td>{{ row.tss }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">TSS grows with the square of intensity: IF appears twice in the formula.</p>
+
+  <h2>Where the inputs come from</h2>
+  <ul>
+    <li>For rides synced from Strava, NP is Strava's weighted average power. If
+      Strava has none, average power is used, which gives a lower TSS on
+      uneven rides.</li>
+    <li>If a ride has no power at all, or there is no FTP on file for that
+      date, there is no power TSS and the site uses
+      <a href="{% url 'calculation' 'hr-tss' %}">load from heart rate</a> instead.</li>
+    <li>Planned workouts have an estimated TSS computed the same way from their
+      interval targets; see <a href="{% url 'calculation' 'progressions' %}">progression ladders</a>.</li>
+  </ul>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li>It does not know about anything except power and time: not heat, altitude, or how you felt.</li>
+    <li>It is only as right as the FTP it is given. An FTP that is 5% too low inflates every TSS by about 10%.</li>
+  </ul>
+
+  <h2>Reference</h2>
+  <p class="small">Allen and Coggan, <em>Training and Racing with a Power Meter</em>.</p>
+{% endblock %}
+
+{% block change %}
+  <p class="small">The file has two functions: <code>normalized_power</code> and <code>compute_power_tss</code>.</p>
+{% endblock %}

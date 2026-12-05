@@ -1,0 +1,89 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    The power curve (mean-maximal power) answers one question for each
+    duration: what is the highest average power you held for that long? The
+    activity page shows it for one ride. The power profile on the fatigue page
+    shows the best across every ride in a window of days.
+  </p>
+
+  <h2>How it is computed</h2>
+  <p>For one ride, from its second-by-second power:</p>
+  <ol>
+    <li>For a duration of <em>d</em> seconds, slide a window <em>d</em> seconds
+      long across the whole ride and take the average power in each position.</li>
+    <li>The highest of those averages is the curve's value at <em>d</em>.</li>
+    <li>Repeat for each duration in a fixed list, plus the full length of the ride.</li>
+  </ol>
+  <p class="small">The durations: {{ durations|join:", " }}. Durations longer than the ride are skipped.</p>
+  <p>
+    Stopped time is not in the stream, so a window can span a pause. Zeros
+    while coasting are included.
+  </p>
+
+  <h2>Worked example: one ride</h2>
+  <p>
+    The same ride as on the <a href="{% url 'calculation' 'tss' %}">TSS page</a> (minutes at watts):
+    {% for m, w in blocks %}{{ m }}&nbsp;@&nbsp;{{ w }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>Duration</th><th>Best average power</th></tr></thead>
+      <tbody>
+        {% for row in rows %}
+        <tr><td>{{ row.duration }}</td><td>{{ row.watts }} W</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Up to 8 minutes the best window sits inside one interval. Longer windows
+    have to include recoveries, so the value drops.
+  </p>
+
+  <h2>Merging many rides</h2>
+  <p>
+    The power profile takes, at each duration, the highest value from any ride
+    in the window and records which ride it came from. Then one correction is
+    applied: a power held for a longer duration was also held for every shorter
+    one, so if a longer duration has a higher value than a shorter one, the
+    shorter one is raised to match and attributed to the same ride. Without
+    that, the merged curve could dip where only an easy ride reported a
+    duration.
+  </p>
+  <p>Adding a {{ sprint_minutes }}-minute ride with a 15-second sprint and a hard 5 minutes:</p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>Duration</th><th>Best</th><th>From</th></tr></thead>
+      <tbody>
+        {% for row in merged_rows %}
+        <tr><td>{{ row.duration }}</td><td>{{ row.watts }} W</td><td class="small">{{ row.source }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Where it is used</h2>
+  <ul>
+    <li>The curve on each activity page.</li>
+    <li>The power profile on the fatigue page (30, 90 or more days).</li>
+    <li>The <a href="{% url 'calculation' 'ftp' %}">FTP estimate</a>, which reads the 20- and 60-minute points.</li>
+  </ul>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li>It does not fit a model (such as critical power and W&prime;) through the points. It only reports what was ridden.</li>
+    <li>It does not remove power spikes or bad data.</li>
+    <li>A duration you have never ridden hard looks weak. The curve shows what you did, not what you could do.</li>
+  </ul>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    The functions are <code>compute_power_curve</code>, <code>merge_power_curves</code> and
+    <code>compute_rolling_average</code> (the smoothed line on the activity chart).
+    The list of durations is <code>CURVE_DURATIONS</code>.
+  </p>
+{% endblock %}

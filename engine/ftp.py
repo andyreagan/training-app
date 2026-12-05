@@ -17,7 +17,8 @@ Adding a method
 ───────────────
 Write a function ``(best: dict[int, float]) -> FTPEstimate | None`` where
 ``best`` maps duration in seconds to best average watts, wrap it in an
-``FTPMethod`` naming the durations it needs, and append it to ``METHODS``.
+``FTPMethod`` with a one-line description and the durations it needs, and
+append it to ``METHODS``.
 Nothing outside this file has to change; tests go in
 ``tests/unit/test_ftp.py``.
 
@@ -52,6 +53,7 @@ class FTPMethod:
     """One way of turning best-power-by-duration into an FTP estimate."""
 
     name: str
+    description: str  # one line, shown on the site's FTP page
     durations: tuple[int, ...]  # seconds; the curve points this method reads
     estimate: Callable[[dict[int, float]], FTPEstimate | None]
 
@@ -94,8 +96,18 @@ def _sixty_minute(best: dict[int, float]) -> FTPEstimate | None:
 
 
 METHODS: list[FTPMethod] = [
-    FTPMethod("20min_95pct", (_TWENTY_MIN,), _twenty_minute),
-    FTPMethod("60min_best", (_SIXTY_MIN,), _sixty_minute),
+    FTPMethod(
+        "20min_95pct",
+        "95% of best 20-minute power (the classic test protocol)",
+        (_TWENTY_MIN,),
+        _twenty_minute,
+    ),
+    FTPMethod(
+        "60min_best",
+        "Best 60-minute power, taken as FTP directly",
+        (_SIXTY_MIN,),
+        _sixty_minute,
+    ),
 ]
 
 
@@ -146,6 +158,10 @@ def estimate_ftp(
 
 # ── HR adjustment ─────────────────────────────────────────────────────────────
 
+HR_MIN_FRACTION = 0.50  # below this the ride was too easy to say anything
+HR_NO_ADJUST_FRACTION = 0.95  # at or above this the effort counts as maximal
+HR_MAX_SCALE = 1.15  # never scale an estimate up by more than this
+
 
 @dataclass
 class HrAdjustedFTP:
@@ -192,19 +208,16 @@ def adjust_ftp_for_hr(
     hr_fraction = (avg_hr - resting_hr) / hr_reserve
     hr_fraction = max(0.0, min(1.0, hr_fraction))
 
-    if hr_fraction < 0.50:
+    if hr_fraction < HR_MIN_FRACTION:
         # Too easy to meaningfully estimate FTP
         return None
 
-    # Scale factor: at hr_fraction=1.0, scale=1.0 (no adjustment).
-    # At hr_fraction=0.80, scale ≈ 1.08 (adjust up ~8%).
-    # At hr_fraction=0.70, scale ≈ 1.12.
-    # Capped at 1.15 to avoid wild overestimates.
-    if hr_fraction >= 0.95:
+    # scale = 1 / (0.3 + 0.7 × hr_fraction), capped at HR_MAX_SCALE:
+    # 0.90 → 1.08, 0.85 → 1.12, 0.81 and below → 1.15 (the cap).
+    if hr_fraction >= HR_NO_ADJUST_FRACTION:
         scale = 1.0
     else:
-        # Gentle exponential scaling
-        scale = min(1.15, 1.0 / (0.3 + 0.7 * hr_fraction))
+        scale = min(HR_MAX_SCALE, 1.0 / (0.3 + 0.7 * hr_fraction))
 
     ftp_adjusted = round(ftp_raw * scale)
 

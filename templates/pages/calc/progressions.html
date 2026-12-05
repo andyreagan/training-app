@@ -1,0 +1,103 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    Each training zone has a ladder: a fixed list of workouts from easiest to
+    hardest. A workout in the library is stored as just a zone and a score
+    from 1.0 to 10.0. Its intervals, duration and estimated load are computed
+    from the ladder every time they are needed. A rider also has a score in
+    each zone, which says which rung they are on.
+  </p>
+  <p>
+    The zones and ladders follow Jem Arnold's
+    <a href="https://sparecycles.blog/2022/01/02/sustainable-training/">Sustainable Training</a>.
+  </p>
+
+  <h2>Score to rung</h2>
+  <p>
+    Every rung has a threshold score. A score maps to the highest rung whose
+    threshold is at or below it. Thresholds are not evenly spaced, because some
+    steps up are bigger than others.
+  </p>
+  <p>
+    Example: a VO2max score of {{ example.score }} is rung {{ example.step }},
+    {{ example.summary }} (threshold {{ example.threshold }}).
+    {% if example.next_summary %}The next rung, {{ example.next_summary }}, starts at {{ example.next_threshold }}.{% endif %}
+  </p>
+  <p class="small">
+    Scores are shown with a label:
+    {% for s, label in score_bands %}{{ label }} from {{ s }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+  </p>
+
+  <h2>Rung to workout</h2>
+  <ol>
+    <li>10-minute warm-up, ramping from 40% of FTP up to the bottom of the zone.</li>
+    <li>The main set: the rung's repeats at the zone's power range, with
+      recoveries at 35&ndash;52% of FTP. Recovery and endurance rungs are one continuous block.</li>
+    <li>10-minute cool-down, ramping back down to 40%.</li>
+  </ol>
+  <p>The example above becomes:</p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>Step</th><th>Repeats</th><th>Duration</th><th>% FTP</th><th>Rest</th></tr></thead>
+      <tbody>
+        {% for s in example.structure %}
+        <tr>
+          <td>{{ s.label }}</td>
+          <td>{{ s.repeat|default:"1" }}</td>
+          <td>{% widthratio s.duration_seconds 60 1 %} min</td>
+          <td>{{ s.power_low }}&ndash;{{ s.power_high }}%</td>
+          <td>{% if s.rest_duration_seconds %}{% widthratio s.rest_duration_seconds 60 1 %} min at {{ s.rest_power_low }}&ndash;{{ s.rest_power_high }}%{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Total {{ example.minutes }} minutes, estimated TSS {{ example.tss }}.</p>
+
+  <h2>Estimated TSS</h2>
+  <p>
+    Each step is taken at the middle of its power range. Those are combined the
+    way <a href="{% url 'calculation' 'tss' %}">normalized power</a> is (fourth
+    power, time-weighted average, fourth root), and the usual TSS formula is
+    applied. Because TSS depends only on power as a fraction of FTP, the
+    estimate is the same for every rider. This is the number the
+    <a href="{% url 'calculation' 'fitness-fatigue' %}">fatigue forecast</a> uses for planned days.
+  </p>
+
+  <h2>The ladders</h2>
+  {% for z in zones %}
+  <h3 class="mt-4" id="{{ z.key }}">{{ z.label }} <span class="small text-secondary">{{ z.power }} of FTP, {{ z.count }} rungs</span></h3>
+  <div class="table-responsive">
+    <table class="table table-sm align-top">
+      <thead><tr><th>Rung</th><th>From score</th><th>Main set</th><th>Total</th><th>Est. TSS</th><th>Note</th></tr></thead>
+      <tbody>
+        {% for r in z.rungs %}
+        <tr>
+          <td>{{ r.step }}</td><td>{{ r.score }}</td><td>{{ r.summary }}</td>
+          <td>{{ r.minutes }} min</td><td>{{ r.tss }}</td><td class="small">{{ r.note }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endfor %}
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li><strong>Scores do not move on their own.</strong> Finishing a workout
+      does not raise your score, and failing one does not lower it. You set
+      scores by hand on the profile page.</li>
+    <li>Power targets are the zone's fixed range. They do not change from rung to rung; only the interval structure does.</li>
+    <li>There is one ladder per zone. There are no mixed-zone workouts.</li>
+  </ul>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    The ladders are the <code>LADDERS</code> table and the power ranges are
+    <code>ZONE_POWER</code>. Changing a rung changes every workout at that score
+    the next time it is shown, because the structure is not stored.
+  </p>
+{% endblock %}

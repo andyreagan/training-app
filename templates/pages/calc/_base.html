@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ calc.title }}{% endblock %}
+{% block nav_about %}active{% endblock %}
+
+{% block content %}
+<div class="about calc">
+
+  <nav class="small mb-3">
+    <a href="{% url 'about' %}">About</a> /
+    <a href="{% url 'calculations' %}">Calculations</a> /
+    {{ calc.title }}
+  </nav>
+
+  <h1 class="h3 mb-2">{{ calc.title }}</h1>
+  <p class="lead">{{ calc.summary }}</p>
+
+  {% block calc %}{% endblock %}
+
+  <h2>In the code</h2>
+  <p>
+    Everything on this page is in
+    <a href="{{ source_url }}/blob/main/{{ calc.module }}"><code>{{ calc.module }}</code></a>,
+    which is plain Python with no database or web framework in it. Its tests are in
+    <a href="{{ source_url }}/blob/main/{{ calc.tests }}"><code>{{ calc.tests }}</code></a>.
+    The tables on this page are produced by running that code, so they show
+    what the site actually does.
+  </p>
+  {% block change %}{% endblock %}
+
+  <h2>Other calculations</h2>
+  <ul class="small">
+    {% for other in calculations %}
+    {% if other.slug != calc.slug %}
+    <li><a href="{% url 'calculation' other.slug %}">{{ other.title }}</a>: {{ other.summary }}</li>
+    {% endif %}
+    {% endfor %}
+  </ul>
+
+</div>
+{% endblock %}

@@ -199,7 +199,9 @@ class TestMethodRegistry:
             )
 
         monkeypatch.setattr(
-            ftp, "METHODS", [*ftp.METHODS, FTPMethod("8min_90pct", (480,), eight_minute)]
+            ftp,
+            "METHODS",
+            [*ftp.METHODS, FTPMethod("8min_90pct", "90% of best 8 min", (480,), eight_minute)],
         )
 
         # A 10-minute ride is too short for the built-ins but not for this one.

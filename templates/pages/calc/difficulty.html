@@ -1,0 +1,90 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    For a workout on a given day, the site shows how hard it expects the
+    workout to feel, as a probability for each of five levels:
+    {% for level, label in labels.items %}{{ level }}&nbsp;{{ label }}{% if not forloop.last %}, {% endif %}{% endfor %}.
+    It appears on each workout's page and on the calendar.
+  </p>
+
+  <h2>Formula</h2>
+<pre>centre = {{ center }}
+       + (workout score &minus; your score in that zone)
+       &minus; TSB / {{ tsb_per_level }}
+       + (intended effort &minus; 5) &times; {{ effort_shift }}
+
+weight(level) = exp( &minus;(level &minus; centre)&sup2; / (2 &times; {{ temperature }}&sup2;) )     for level = 1 to 5
+probability(level) = weight(level) / sum of the five weights</pre>
+  <ul>
+    <li><strong>Score gap.</strong> Workouts and riders both have a
+      <a href="{% url 'calculation' 'progressions' %}">progression score</a> from 1 to 10.
+      A workout one point above your score moves the centre up one level.</li>
+    <li><strong>Form.</strong> TSB comes from the
+      <a href="{% url 'calculation' 'fitness-fatigue' %}">fitness and fatigue</a> numbers
+      for that day, from recorded rides only. A TSB of &minus;{{ tsb_per_level }} moves the centre up one level.</li>
+    <li><strong>Intended effort.</strong> Each workout has an intended effort
+      from 1 to 10 set by its zone (recovery 2, endurance 4, tempo 5, sweet spot 7,
+      threshold 8, VO2max 9, anaerobic 10).</li>
+    <li>With no gap, TSB 0 and effort 5, the centre is {{ center }}: a workout at your level is expected to be Hard.</li>
+  </ul>
+
+  <h2>Worked example</h2>
+  <p>
+    A threshold workout scored 5.5 for a rider at 5.0 in that zone, on a day
+    with TSB &minus;12, intended effort 8. Centre = {{ example_center }}.
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto align-middle">
+      <tbody>
+        {% for lvl in example.levels %}
+        <tr>
+          <td>{{ lvl.label }}</td>
+          <td style="width: 14rem">
+            <div style="background:{{ lvl.color }}; width:{{ lvl.pct }}%; height:.8rem; border-radius:2px; min-width:1px"></div>
+          </td>
+          <td>{{ lvl.pct }}%</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">Most likely: {{ example.label }}. Expected level: {{ example.expected }}.</p>
+
+  <h3>Most likely level by score gap and form</h3>
+  <p class="small">Intended effort 5. The percentage is the probability of the level shown.</p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead>
+        <tr><th>TSB</th>{% for g in gaps %}<th>gap {% if g > 0 %}+{% endif %}{{ g|floatformat:0 }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for row in grid %}
+        <tr>
+          <td>{% if row.tsb > 0 %}+{% endif %}{{ row.tsb }}</td>
+          {% for cell in row.cells %}
+          <td><span class="zone-dot" style="background:{{ cell.color }}"></span>{{ cell.label }} <span class="small">{{ cell.pct }}%</span></td>
+          {% endfor %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li><strong>It is not fitted to data.</strong> The four constants were chosen by hand. Nothing is learned from how rides actually went.</li>
+    <li>It does not use your perceived effort on past rides, or whether you finished past workouts.</li>
+    <li>It does not use the length of the workout, only its score and zone.</li>
+    <li>It treats a point of score gap the same in every zone.</li>
+  </ul>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    The constants are <code>CENTER_LEVEL</code>, <code>TSB_PER_LEVEL</code>,
+    <code>EFFORT_SHIFT_PER_POINT</code> and <code>TEMPERATURE</code>. The one function is
+    <code>predict</code>; a replacement model only has to keep its inputs and outputs.
+  </p>
+{% endblock %}

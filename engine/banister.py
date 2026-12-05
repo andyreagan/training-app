@@ -50,6 +50,10 @@ class TSSInput:
     source: Literal["actual", "planned", "rest"] = "actual"
 
 
+# Time constants in days.
+CTL_TAU = 42.0
+ATL_TAU = 7.0
+
 # ── TSB zone thresholds ────────────────────────────────────────────────────────
 #
 # These map to the TrainerRoad-style day coloring:
@@ -92,8 +96,8 @@ def tsb_color(tsb: float) -> str:
 
 def compute(
     daily_tss: list[TSSInput],
-    ctl_tau: float = 42.0,
-    atl_tau: float = 7.0,
+    ctl_tau: float = CTL_TAU,
+    atl_tau: float = ATL_TAU,
     initial_ctl: float = 0.0,
     initial_atl: float = 0.0,
 ) -> list[DayMetrics]:

@@ -173,6 +173,8 @@
     are not evenly spaced, because some steps are bigger than others (4&times;5 min
     to 3&times;6 min at VO2 max is a bigger jump than 3&times;6 to 4&times;6). Scores are
     set by hand on the profile page for now.
+    Every rung of every ladder is listed on the
+    <a href="{% url 'calculation' 'progressions' %}">progression ladders</a> page.
   </p>
   <div class="table-responsive">
     <table class="table table-sm align-middle">
@@ -201,7 +203,15 @@
 
   {# ── Numbers ──────────────────────────────────────────────────────────── #}
   <h2 id="numbers">How the numbers are computed</h2>
-  <p>All of this lives in the <code>engine/</code> package as plain functions with unit tests.</p>
+  <p>
+    All of this lives in the <code>engine/</code> package as plain functions with unit tests.
+    Each calculation has its own page with the formula, a worked example and its limits:
+  </p>
+  <ul class="small">
+    {% for c in calculations %}
+    <li><a href="{% url 'calculation' c.slug %}">{{ c.title }}</a>: {{ c.summary }}</li>
+    {% endfor %}
+  </ul>
 
   <h3>Training load (TSS)</h3>
 <pre>IF  = NP / FTP                      NP = normalized power, FTP as of the ride date
@@ -210,6 +220,7 @@ TSS = seconds &times; NP &times; IF / (FTP &times; 3600) &times; 100      one ho
     With no power data, load comes from heart rate instead: the fraction of
     heart-rate reserve, weighted exponentially (TRIMP) and scaled so an hour at
     about 90% of reserve is 100. Power-based TSS is always preferred when both exist.
+    More: <a href="{% url 'calculation' 'tss' %}">TSS</a>, <a href="{% url 'calculation' 'hr-tss' %}">load from heart rate</a>.
   </p>
 
   <h3>Fitness, fatigue, form</h3>
@@ -221,6 +232,7 @@ TSB (form)    = CTL &minus; ATL</pre>
     future days use the estimated TSS of planned workouts. Form is labelled
     fresh above {{ tsb_zones.fresh }}, neutral above {{ tsb_zones.neutral }},
     tired above {{ tsb_zones.tired }}, and overreached below that.
+    More: <a href="{% url 'calculation' 'fitness-fatigue' %}">fitness, fatigue and form</a>.
   </p>
 
   <h3>Power curve and FTP estimate</h3>
@@ -231,6 +243,7 @@ TSB (form)    = CTL &minus; ATL</pre>
     ride it came from. FTP is estimated as 95% of best 20-minute power, or best
     60-minute power if that is lower. On a single ride the estimate is scaled up
     (by at most 15%) when average heart rate shows the effort was not maximal.
+    More: <a href="{% url 'calculation' 'power-curve' %}">power curve</a>, <a href="{% url 'calculation' 'ftp' %}">FTP estimate</a>.
   </p>
 
   <h3>Predicted difficulty</h3>
@@ -241,6 +254,7 @@ TSB (form)    = CTL &minus; ATL</pre>
     level), shifts harder when form is negative (TSB &minus;30 is about one level)
     and for workouts with a higher intended effort. It is a simple formula, not
     something fitted to data.
+    More: <a href="{% url 'calculation' 'difficulty' %}">predicted difficulty</a>.
   </p>
 
   {# ── Models ───────────────────────────────────────────────────────────── #}

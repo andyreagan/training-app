@@ -1,6 +1,6 @@
 """
-Site-level pages: the landing redirect, the public About page, and the
-signed-in dashboard.
+Site-level pages: the landing redirect, the public About page, the
+per-calculation pages under it, and the signed-in dashboard.
 
 This app owns no models.  It is the composition layer: it may read from any
 other app, and no other app imports from it.
@@ -9,6 +9,7 @@ other app, and no other app imports from it.
 import datetime
 
 from django.contrib.auth.decorators import login_required
+from django.http import Http404
 from django.shortcuts import redirect, render
 
 from apps.integrations.models import Activity
@@ -24,6 +25,8 @@ from engine.banister import TSB_ZONES
 from engine.difficulty import DIFFICULTY_LABELS
 from engine.exports import FORMATS
 from engine.progressions import LADDERS, ZONE_POWER
+
+from .calculations import BY_SLUG, CALCULATIONS
 
 
 def home(request):
@@ -59,8 +62,23 @@ def about(request):
             "export_formats": FORMATS.values(),
             "tsb_zones": TSB_ZONES,
             "difficulty_labels": DIFFICULTY_LABELS.values(),
+            "calculations": CALCULATIONS,
         },
     )
+
+
+def calculations(request):
+    """Index of the per-calculation pages."""
+    return render(request, "pages/calc/index.html", {"calculations": CALCULATIONS})
+
+
+def calculation(request, slug):
+    """One calculation explained, with a worked example run through the engine."""
+    calc = BY_SLUG.get(slug)
+    if calc is None:
+        raise Http404
+    context = {"calc": calc, "calculations": CALCULATIONS, **calc.context()}
+    return render(request, calc.template, context)
 
 
 @login_required

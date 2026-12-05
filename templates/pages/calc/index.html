@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Calculations{% endblock %}
+{% block nav_about %}active{% endblock %}
+
+{% block content %}
+<div class="about calc">
+
+  <nav class="small mb-3"><a href="{% url 'about' %}">About</a> / Calculations</nav>
+
+  <h1 class="h3 mb-2">How the numbers are calculated</h1>
+  <p class="lead">
+    One page per calculation: the formula, the constants, a worked example,
+    what it does not do, and where it lives in the code.
+  </p>
+
+  <div class="table-responsive">
+    <table class="table table-sm align-top">
+      <thead><tr><th>Calculation</th><th>What it is</th><th>Code</th></tr></thead>
+      <tbody>
+        {% for c in calculations %}
+        <tr>
+          <td><a href="{% url 'calculation' c.slug %}">{{ c.title }}</a></td>
+          <td class="small">{{ c.summary }}</td>
+          <td class="small"><a href="{{ source_url }}/blob/main/{{ c.module }}"><code>{{ c.module }}</code></a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <p class="small">
+    Each calculation is one file in <code>engine/</code>. The worked examples on
+    these pages are computed by that code when the page loads.
+  </p>
+
+</div>
+{% endblock %}

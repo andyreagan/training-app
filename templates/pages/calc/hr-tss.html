@@ -1,0 +1,84 @@
+{% extends "pages/calc/_base.html" %}
+
+{% block calc %}
+  <h2>What it is</h2>
+  <p>
+    For rides without a power meter, training load is estimated from heart
+    rate. The result (hrTSS) is on the same scale as
+    <a href="{% url 'calculation' 'tss' %}">power TSS</a>, so both kinds of ride
+    can go into the same <a href="{% url 'calculation' 'fitness-fatigue' %}">fitness and fatigue</a>
+    numbers. When a ride has both, power TSS is used.
+  </p>
+
+  <h2>Formula</h2>
+<pre>f     = (HR &minus; resting HR) / (max HR &minus; resting HR)      fraction of heart-rate reserve, 0 to 1
+hrTSS = hours &times; f &times; e^({{ exponent }} &times; f) &times; {{ scale }}</pre>
+  <ul>
+    <li>The exponential term makes time at high heart rate count for more than
+      time at low heart rate. This is the TRIMP weighting.</li>
+    <li>The constant {{ scale }} is chosen so that one hour at 90% of reserve,
+      roughly threshold, comes out near 100.</li>
+    <li>Max HR comes from your profile. Resting HR does too; if it is blank,
+      {{ default_resting_hr }} bpm is used.</li>
+  </ul>
+  <p>
+    If the ride has a second-by-second heart-rate stream, the formula is applied
+    to every second and summed. If it only has an average heart rate, it is
+    applied once to the average.
+  </p>
+
+  <h2>Worked example</h2>
+  <p>One hour at a steady heart rate, for max HR {{ max_hr }} and resting HR {{ resting_hr }}:</p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>% of reserve</th><th>Heart rate</th><th>hrTSS</th></tr></thead>
+      <tbody>
+        {% for row in hour_table %}
+        <tr><td>{{ row.pct }}%</td><td>{{ row.bpm }} bpm</td><td>{{ row.tss }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="small">
+    Stream versus average: an hour at a constant 140 bpm scores
+    {{ steady.hr_tss }}. An hour that is half at 120 and half at 160 has the same
+    average but scores {{ uneven.hr_tss }} from the stream, because of the
+    exponential weighting.
+  </p>
+
+  <h2>Effort from heart rate</h2>
+  <p>
+    The same file also turns average heart rate into a 1 to 10 effort rating,
+    used when an activity has no perceived effort of its own. The rating is the
+    highest row whose threshold the ride's fraction of reserve reaches:
+  </p>
+  <div class="table-responsive">
+    <table class="table table-sm w-auto">
+      <thead><tr><th>From % of reserve</th><th>Heart rate</th><th>Effort</th><th>Label</th></tr></thead>
+      <tbody>
+        {% for row in breakpoints %}
+        <tr><td>{{ row.pct }}%</td><td>{{ row.bpm }} bpm</td><td>{{ row.effort }}</td><td>{{ row.label }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <h2>What it does not do</h2>
+  <ul>
+    <li>Heart rate lags effort and drifts upward with heat, dehydration and
+      fatigue, so short hard intervals are under-counted and long hot rides are
+      over-counted.</li>
+    <li>It depends on max HR being right. There is no detection of max HR from rides.</li>
+    <li>The scaling to power TSS is one fixed constant, not fitted to your own rides that have both.</li>
+  </ul>
+
+  <h2>Reference</h2>
+  <p class="small">Banister's TRIMP (training impulse); Allen and Coggan for the TSS scale.</p>
+{% endblock %}
+
+{% block change %}
+  <p class="small">
+    The constants are <code>TRIMP_EXPONENT</code>, <code>HRTSS_SCALE</code> and
+    <code>HR_EFFORT_BREAKPOINTS</code> at the top of the file.
+  </p>
+{% endblock %}
