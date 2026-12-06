@@ -29,12 +29,14 @@ class PowerProfile:
 
 def build_power_profile(
     activity_inputs: list[ActivityCurveInput],
+    ftp_method: str | None = None,
 ) -> PowerProfile:
     """
     Build a complete power profile from multiple activities.
 
     Merges all per-activity curves into a best-of curve, estimates FTP
-    from the merged curve, and packages everything for display.
+    from the merged curve (with one named method, or the lowest of all when
+    ``ftp_method`` is None), and packages everything for display.
     """
     if not activity_inputs:
         return PowerProfile(
@@ -46,7 +48,7 @@ def build_power_profile(
         )
 
     merged = merge_power_curves(activity_inputs)
-    ftp_est = estimate_ftp_from_curve(merged)
+    ftp_est = estimate_ftp_from_curve(merged, ftp_method)
 
     dates = [inp.date for inp in activity_inputs]
     return PowerProfile(

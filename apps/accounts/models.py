@@ -2,7 +2,10 @@ import datetime as _dt
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
+
+from engine.banister import ATL_TAU, CTL_TAU
 
 
 class User(AbstractUser):
@@ -13,6 +16,26 @@ class User(AbstractUser):
     )
     resting_hr = models.PositiveIntegerField(
         null=True, blank=True, help_text="Resting heart rate in bpm"
+    )
+
+    # ── Model settings ────────────────────────────────────────────────────────
+    # Which engine models and parameters this rider's numbers use.  Defaults
+    # are the engine's defaults.
+
+    ftp_method = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Name of one method in engine.ftp.METHODS; blank = lowest of all methods",
+    )
+    ctl_days = models.PositiveSmallIntegerField(
+        default=int(CTL_TAU),
+        validators=[MinValueValidator(21), MaxValueValidator(60)],
+        help_text="Fitness (CTL) time constant in days",
+    )
+    atl_days = models.PositiveSmallIntegerField(
+        default=int(ATL_TAU),
+        validators=[MinValueValidator(3), MaxValueValidator(14)],
+        help_text="Fatigue (ATL) time constant in days",
     )
 
     # Strava OAuth tokens

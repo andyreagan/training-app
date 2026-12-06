@@ -78,7 +78,11 @@ def daily_metrics(user, start_date, end_date):
     Returns a list of ``engine.banister.DayMetrics``.
     """
     data_start = start_date - datetime.timedelta(days=WARMUP_DAYS)
-    metrics = compute(collect_daily_tss(user, data_start, end_date))
+    metrics = compute(
+        collect_daily_tss(user, data_start, end_date),
+        ctl_tau=user.ctl_days,
+        atl_tau=user.atl_days,
+    )
     return [m for m in metrics if m.date >= start_date]
 
 
@@ -94,7 +98,7 @@ def tsb_for_date(user, target_date) -> float:
     if not inputs:
         return 0.0
 
-    metrics = compute(inputs)
+    metrics = compute(inputs, ctl_tau=user.ctl_days, atl_tau=user.atl_days)
     for m in reversed(metrics):
         if m.date <= target_date:
             return m.tsb

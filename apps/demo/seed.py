@@ -214,6 +214,10 @@ def reset_demo(log=_silent):
     user.email = conf.email()
     user.first_name, user.last_name = "Demo", "Rider"
     user.max_hr, user.resting_hr = MAX_HR, RESTING_HR
+    # Visitors can change the model settings; put the defaults back.
+    user.ftp_method = ""
+    user.ctl_days = User._meta.get_field("ctl_days").default
+    user.atl_days = User._meta.get_field("atl_days").default
     user.is_active, user.is_staff, user.is_superuser = True, False, False
     # A shared login must never hold real Strava credentials
     user.strava_athlete_id = None

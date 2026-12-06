@@ -19,7 +19,9 @@ ATL today = ATL yesterday + (TSS today &minus; ATL yesterday) / {{ atl_tau }}
 TSB today = CTL today &minus; ATL today</pre>
   <ul>
     <li>Both are exponentially weighted averages. They differ only in the time
-      constant: {{ ctl_tau }} days for CTL, {{ atl_tau }} days for ATL.</li>
+      constant: {{ ctl_tau }} days for CTL, {{ atl_tau }} days for ATL. These
+      are the standard values and the defaults. You can change yours under
+      Models on your profile page (fitness 21 to 60 days, fatigue 3 to 14).</li>
     <li>A rest day is a day with TSS 0. Several rides on one day are added together.</li>
     <li>TSB includes the day's own ride, so it is form at the end of the day.</li>
   </ul>
@@ -81,7 +83,7 @@ TSB today = CTL today &minus; ATL today</pre>
 
   <h2>What it does not do</h2>
   <ul>
-    <li>The time constants are the same for everyone. They are not fitted to you.</li>
+    <li>The time constants are not fitted to you. They are the standard values unless you change them yourself.</li>
     <li>It does not predict performance or FTP. This is the bookkeeping half of
       Banister's model (load in, fitness and fatigue out) without the half that
       fits those curves to test results.</li>

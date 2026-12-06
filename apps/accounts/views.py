@@ -3,7 +3,14 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import FTPEntryForm, LoginForm, ProfileForm, ProgressionScoresForm, RegisterForm
+from .forms import (
+    FTPEntryForm,
+    LoginForm,
+    ModelSettingsForm,
+    ProfileForm,
+    ProgressionScoresForm,
+    RegisterForm,
+)
 from .models import FTPHistory
 
 
@@ -52,7 +59,17 @@ def profile_view(request):
         scores_instance=scores_obj,
     )
 
+    models_form = ModelSettingsForm(
+        request.POST if request.method == "POST" and "save_models" in request.POST else None,
+        instance=request.user,
+    )
+
     if request.method == "POST":
+        if "save_models" in request.POST and models_form.is_valid():
+            models_form.save()
+            messages.success(request, "Model settings updated.")
+            return redirect("profile")
+
         if "save_profile" in request.POST and profile_form.is_valid():
             profile_form.save()
             # Record weight history if a new weight was provided
@@ -78,6 +95,7 @@ def profile_view(request):
         {
             "profile_form": profile_form,
             "scores_form": scores_form,
+            "models_form": models_form,
             "rung_summary": rung_summary,
             "scores_obj": scores_obj,
         },

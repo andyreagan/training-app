@@ -110,6 +110,30 @@ dumps land in `backups/` on the host (the last ten are kept).
 Strava needs an API application (`STRAVA_CLIENT_ID`, `STRAVA_CLIENT_SECRET`)
 with the callback domain set to the site's host.
 
+## Open items
+
+Known gaps, roughly in order of usefulness. Each is described on the matching
+page under `/about/calculations/`.
+
+- **Progression scores do not move on their own.** They are only edited on
+  the profile page. Moving them needs a link between a recorded ride and the
+  workout that was planned for that day (the `ScheduledWorkout.activity` link
+  exists but only the demo seeder fills it), then a rule in
+  `engine/progressions.py` for how a completed or failed workout changes the
+  score.
+- **Choosing a training-load model.** FTP method and the fitness/fatigue time
+  constants are per-rider settings. Load (TSS) is not: it is computed once
+  when a ride is synced and stored on the `Activity`. Making it selectable
+  means a registry in `engine/tss.py` like `METHODS` in `engine/ftp.py`, plus
+  recomputing stored values when the setting or FTP history changes.
+- **Difficulty model constants are hand-picked.** `engine/difficulty.py` could
+  be fitted to perceived effort on completed workouts once rides are matched
+  to workouts.
+- **No FTP prediction.** FTP is estimated from what was ridden. A fitted
+  Banister-style performance model would be a new engine module.
+- **HR-based FTP adjustment is a rule of thumb**, and uses the whole ride's
+  average heart rate.
+
 ## Credits
 
 Workout ladders and plan follow Jem Arnold's

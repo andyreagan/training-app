@@ -48,6 +48,35 @@
     </div>
   </div>
 
+  {# ── Model settings ── #}
+  <div class="col-lg-4 order-lg-last">
+    <div class="card">
+      <div class="card-header"><i class="bi bi-sliders me-1"></i> Models</div>
+      <div class="card-body">
+        <p class="small text-muted">
+          How your numbers are calculated. Each is explained under
+          <a href="{% url 'calculations' %}">Calculations</a>.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          {% for field in models_form %}
+          <div class="mb-3">
+            <label class="form-label fw-semibold">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}
+            <div class="form-text text-muted">{{ field.help_text }}</div>
+            {% endif %}
+            {% for error in field.errors %}
+            <div class="text-danger small">{{ error }}</div>
+            {% endfor %}
+          </div>
+          {% endfor %}
+          <button type="submit" name="save_models" class="btn btn-primary">Save models</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
   {# ── Progression scores ── #}
   <div class="col-lg-8">
     <div class="card">
@@ -102,7 +131,7 @@
           </div>
           <button type="submit" name="save_scores" class="btn btn-primary">Save scores</button>
           <small class="text-muted ms-3">
-            Scores will update automatically when Strava sync is enabled.
+            Scores only change when you edit them here.
           </small>
         </form>
       </div>

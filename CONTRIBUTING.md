@@ -40,6 +40,7 @@ version: maths goes in `engine/` (no Django), storage and pages go in `apps/`.
 | Add a data source | new subpackage next to `apps/integrations/strava/` writing `Activity` rows; add its value to `DataSource` |
 | Add a training plan | `apps/plans/management/commands/seed_plans.py` |
 | Change what the demo shows | `apps/demo/seed.py`, `tests/views/test_demo.py` |
+| Add a per-rider model setting | field on `User` (`apps/accounts/models.py`), `ModelSettingsForm`, pass it to the engine call in the app's `queries.py`/view, reset it in `apps/demo/seed.py` |
 | Explain a calculation on the site | `templates/pages/calc/<slug>.html` plus one entry in `apps/pages/calculations.py`; a new `engine/` module needs one (a test checks) |
 | Update the About page | `templates/pages/about.html` (tables come from the engine via `apps/pages/views.py`) |
 

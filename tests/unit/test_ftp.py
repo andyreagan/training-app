@@ -121,11 +121,12 @@ class TestEstimateFTPFromCurve:
 
 
 class TestAdjustFTPForHR:
-    def test_near_max_hr_no_adjustment(self):
+    def test_near_max_hr_small_adjustment(self):
         """At near-max HR (all-out), FTP shouldn't change much."""
         result = adjust_ftp_for_hr(ftp_raw=250, avg_hr=180, max_hr=185, resting_hr=60)
         assert result is not None
-        assert result.ftp_adjusted == result.ftp_raw  # at 96% HRR, scale ≈ 1.0
+        # at 96% of reserve the adjustment is small (under 3%), not zero
+        assert result.ftp_raw < result.ftp_adjusted <= round(result.ftp_raw * 1.03)
         assert result.confidence == "high"
 
     def test_submaximal_adjusts_up(self):
@@ -213,3 +214,45 @@ class TestMethodRegistry:
         est = estimate_ftp_from_curve(_make_curve({480: 300.0}))
         assert est is not None
         assert est.ftp == 270
+
+
+# ── Choosing a method ─────────────────────────────────────────────────────────
+
+
+class TestChoosingAMethod:
+    BEST = {1200: 300.0, 3600: 250.0}
+
+    def test_default_is_lowest(self):
+        assert estimate_ftp_from_best(self.BEST).method == "60min_best"
+
+    def test_named_method_is_used_even_if_higher(self):
+        est = estimate_ftp_from_best(self.BEST, method="20min_95pct")
+        assert est.method == "20min_95pct"
+        assert est.ftp == 285
+
+    def test_named_method_without_data_gives_none(self):
+        assert estimate_ftp_from_best({1200: 300.0}, method="60min_best") is None
+        assert estimate_ftp([300] * 1500, method="60min_best") is None
+
+    def test_unknown_method_is_an_error(self):
+        import pytest
+
+        with pytest.raises(ValueError, match="Unknown FTP method"):
+            estimate_ftp_from_best(self.BEST, method="nope")
+
+
+class TestHRAdjustmentIsSmooth:
+    def test_no_adjustment_at_max(self):
+        assert adjust_ftp_for_hr(250, 185, 185, 60).ftp_adjusted == 250
+
+    def test_no_step_anywhere_and_never_decreasing_as_effort_drops(self):
+        """Walking HR down 1 bpm at a time, the adjusted FTP never jumps."""
+        previous = 1000
+        for bpm in range(185, 122, -1):
+            adjusted = adjust_ftp_for_hr(1000, bpm, 185, 60).ftp_adjusted
+            assert 0 <= adjusted - previous <= 8, bpm
+            previous = adjusted
+
+    def test_cap_is_a_parameter(self):
+        assert adjust_ftp_for_hr(1000, 130, 185, 60).ftp_adjusted == 1150
+        assert adjust_ftp_for_hr(1000, 130, 185, 60, max_scale=1.05).ftp_adjusted == 1050

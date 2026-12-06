@@ -28,7 +28,7 @@ def activity_detail(request, pk):
     ftp_est = None
     ftp_hr_adjusted = None
     if activity.has_power_stream:
-        ftp_est = estimate_ftp(activity.power_data["watts"])
+        ftp_est = estimate_ftp(activity.power_data["watts"], method=request.user.ftp_method or None)
 
         # HR-adjusted FTP if we have both power and HR
         if ftp_est and activity.average_hr and request.user.max_hr:
@@ -70,7 +70,7 @@ def activity_power_api(request, pk):
 
     smoothed = compute_rolling_average(watts, window_seconds=30)
     curve = compute_power_curve(watts)
-    ftp_est = estimate_ftp(watts)
+    ftp_est = estimate_ftp(watts, method=request.user.ftp_method or None)
 
     return JsonResponse(
         {

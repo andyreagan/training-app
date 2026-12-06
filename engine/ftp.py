@@ -7,8 +7,10 @@ Functional Threshold Power is in this file:
   1. From power — a list of estimation methods (``METHODS``).  Each one looks
      at best average power by duration and returns an estimate, or None if
      the data does not support it.  ``estimate_ftp`` (one ride's watts) and
-     ``estimate_ftp_from_curve`` (a pre-computed or merged curve) run every
-     method and return the most conservative (lowest) result.
+     ``estimate_ftp_from_curve`` (a pre-computed or merged curve) take an
+     optional ``method`` name.  Without one they run every method and return
+     the most conservative (lowest) result.  Riders pick a method on their
+     profile page.
 
   2. HR adjustment — ``adjust_ftp_for_hr`` scales a power-based estimate up
      when heart rate says the effort was submaximal.
@@ -114,52 +116,69 @@ METHODS: list[FTPMethod] = [
 # ── Estimation from power ─────────────────────────────────────────────────────
 
 
-def estimate_ftp_from_best(best: dict[int, float]) -> FTPEstimate | None:
-    """
-    Run every method on ``{duration_seconds: best_watts}``.
+def method_names() -> list[str]:
+    return [m.name for m in METHODS]
 
-    Returns the most conservative (lowest) estimate, or None if no method
-    had the data it needs.
+
+def _selected(method: str | None) -> list[FTPMethod]:
+    """All methods, or the one named.  Unknown names are an error."""
+    if not method:
+        return list(METHODS)
+    chosen = [m for m in METHODS if m.name == method]
+    if not chosen:
+        raise ValueError(f"Unknown FTP method {method!r}; known: {method_names()}")
+    return chosen
+
+
+def estimate_ftp_from_best(best: dict[int, float], method: str | None = None) -> FTPEstimate | None:
     """
-    estimates = [e for m in METHODS if (e := m.estimate(best)) is not None]
+    Estimate FTP from ``{duration_seconds: best_watts}``.
+
+    With ``method=None`` every method runs and the most conservative (lowest)
+    estimate wins.  With a method name only that method runs.  Returns None
+    if the data does not support any selected method.
+    """
+    estimates = [e for m in _selected(method) if (e := m.estimate(best)) is not None]
     if not estimates:
         return None
     return min(estimates, key=lambda e: e.ftp)
 
 
-def estimate_ftp_from_curve(curve: Iterable[CurvePoint]) -> FTPEstimate | None:
+def estimate_ftp_from_curve(
+    curve: Iterable[CurvePoint], method: str | None = None
+) -> FTPEstimate | None:
     """
     Estimate FTP from a pre-computed power curve (single ride or merged).
 
-    Returns None if the curve has none of the durations the methods need
-    (with the built-in methods: no 20-minute point).
+    Returns None if the curve has none of the durations the selected methods
+    need (with the built-in methods: no 20-minute point).
     """
-    return estimate_ftp_from_best({p.duration_seconds: p.watts for p in curve})
+    return estimate_ftp_from_best({p.duration_seconds: p.watts for p in curve}, method)
 
 
 def estimate_ftp(
     watts: list[int | float],
     sample_rate: int = 1,
+    method: str | None = None,
 ) -> FTPEstimate | None:
     """
     Estimate FTP from one ride's power trace.
 
-    Computes only the curve durations the methods ask for and that the ride
-    is long enough to contain.  Returns None if the ride is too short for
-    every method (with the built-in methods: under 20 minutes).
+    Computes only the curve durations the selected methods ask for and that
+    the ride is long enough to contain.  Returns None if the ride is too
+    short for all of them (with the built-in methods: under 20 minutes).
     """
     total_seconds = len(watts) // sample_rate
-    needed = sorted({d for m in METHODS for d in m.durations if d <= total_seconds})
+    needed = sorted({d for m in _selected(method) for d in m.durations if d <= total_seconds})
     if not needed:
         return None
     curve = compute_power_curve(watts, sample_rate=sample_rate, durations=needed)
-    return estimate_ftp_from_curve(curve)
+    return estimate_ftp_from_curve(curve, method)
 
 
 # ── HR adjustment ─────────────────────────────────────────────────────────────
 
 HR_MIN_FRACTION = 0.50  # below this the ride was too easy to say anything
-HR_NO_ADJUST_FRACTION = 0.95  # at or above this the effort counts as maximal
 HR_MAX_SCALE = 1.15  # never scale an estimate up by more than this
 
 
@@ -184,6 +203,7 @@ def adjust_ftp_for_hr(
     avg_hr: float,
     max_hr: int,
     resting_hr: int = DEFAULT_RESTING_HR,
+    max_scale: float = HR_MAX_SCALE,
 ) -> HrAdjustedFTP | None:
     """
     Adjust an FTP estimate based on how hard the rider was working.
@@ -191,8 +211,8 @@ def adjust_ftp_for_hr(
     If the rider held a given power at only 80% of their HR reserve,
     they weren't at maximal effort — true FTP is likely higher.
 
-    The adjustment scales up the raw FTP by the inverse of the HR
-    fraction, capped at a reasonable maximum (1.15x).
+    The adjustment scales the raw FTP up smoothly as HR fraction falls
+    below 1.0, capped at ``max_scale`` (default 1.15x).
 
     Confidence levels:
       high   — HR fraction ≥ 0.90 (near all-out, minimal adjustment needed)
@@ -212,12 +232,10 @@ def adjust_ftp_for_hr(
         # Too easy to meaningfully estimate FTP
         return None
 
-    # scale = 1 / (0.3 + 0.7 × hr_fraction), capped at HR_MAX_SCALE:
-    # 0.90 → 1.08, 0.85 → 1.12, 0.81 and below → 1.15 (the cap).
-    if hr_fraction >= HR_NO_ADJUST_FRACTION:
-        scale = 1.0
-    else:
-        scale = min(HR_MAX_SCALE, 1.0 / (0.3 + 0.7 * hr_fraction))
+    # scale = 1 / (0.3 + 0.7 × hr_fraction), capped at max_scale.  Continuous:
+    # 1.00 → 1.00, 0.95 → 1.04, 0.90 → 1.08, 0.85 → 1.12, about 0.81 and
+    # below → the default cap of 1.15.
+    scale = min(max_scale, 1.0 / (0.3 + 0.7 * hr_fraction))
 
     ftp_adjusted = round(ftp_raw * scale)
 

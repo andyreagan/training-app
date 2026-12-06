@@ -257,7 +257,7 @@ def ftp_context() -> dict:
 
     reserve = EXAMPLE_MAX_HR - EXAMPLE_RESTING_HR
     hr_rows = []
-    for pct in (45, 50, 60, 70, 80, 85, 90, 94, 95, 100):
+    for pct in (45, 50, 60, 70, 80, 85, 90, 95, 100):
         bpm = round(EXAMPLE_RESTING_HR + reserve * pct / 100)
         adj = ftp.adjust_ftp_for_hr(chosen.ftp, bpm, EXAMPLE_MAX_HR, EXAMPLE_RESTING_HR)
         hr_rows.append(
@@ -279,7 +279,6 @@ def ftp_context() -> dict:
         "resting_hr": EXAMPLE_RESTING_HR,
         "hr_rows": hr_rows,
         "hr_min_pct": round(ftp.HR_MIN_FRACTION * 100),
-        "hr_no_adjust_pct": round(ftp.HR_NO_ADJUST_FRACTION * 100),
         "hr_max_scale_pct": round((ftp.HR_MAX_SCALE - 1) * 100),
     }
 

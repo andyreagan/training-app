@@ -27,9 +27,10 @@
     </table>
   </div>
   <p>
-    Every method that has the data it needs produces an estimate, and the
-    lowest one is used. A ride shorter than the shortest duration above gives
-    no estimate.
+    By default every method that has the data it needs produces an estimate,
+    and the lowest one is used. You can instead pick one method under Models on
+    your profile page; then only that method is used, for the activity pages
+    and the power profile. A ride too short for the method gives no estimate.
   </p>
 
   <h2>Worked example</h2>
@@ -52,7 +53,7 @@
     </table>
   </div>
   <p>
-    Result: <strong>{{ chosen.ftp }} W</strong> from <code>{{ chosen.method }}</code>.
+    With the default (lowest of all): <strong>{{ chosen.ftp }} W</strong> from <code>{{ chosen.method }}</code>.
     This was an interval session, not a test, so both numbers are below what the
     rider could do in an all-out effort. That is the usual case: the estimate is
     a floor unless the window contains a maximal 20- or 60-minute effort.
@@ -66,7 +67,7 @@
   </p>
 <pre>f     = (average HR &minus; resting HR) / (max HR &minus; resting HR)
 scale = 1 / (0.3 + 0.7 &times; f), at most +{{ hr_max_scale_pct }}%
-no estimate below f = {{ hr_min_pct }}%; no adjustment at f = {{ hr_no_adjust_pct }}% or above</pre>
+no estimate below f = {{ hr_min_pct }}%</pre>
   <p>For the {{ chosen.ftp }} W estimate above, max HR {{ max_hr }}, resting HR {{ resting_hr }}:</p>
   <div class="table-responsive">
     <table class="table table-sm w-auto">
@@ -86,11 +87,10 @@ no estimate below f = {{ hr_min_pct }}%; no adjustment at f = {{ hr_no_adjust_pc
     </table>
   </div>
   <p class="small">
-    Two rough edges are visible in the table. The cap is reached at about 81%
-    of reserve, so everything easier than that gets the same +{{ hr_max_scale_pct }}%.
-    And there is a step at {{ hr_no_adjust_pct }}%: just below it the estimate is
-    raised by about 4%, at it not at all. The formula is a rule of thumb, not
-    fitted to data.
+    The adjustment is zero at 100% of reserve and grows smoothly as the ride
+    gets easier. The cap is reached at about 81% of reserve, so every ride
+    easier than that gets the same +{{ hr_max_scale_pct }}%, with lower
+    confidence. The formula is a rule of thumb, not fitted to data.
   </p>
 
   <h2>What it does not do</h2>

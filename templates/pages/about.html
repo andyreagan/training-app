@@ -421,6 +421,10 @@ TSB (form)    = CTL &minus; ATL</pre>
     <li><strong>A new data source</strong> (Garmin, file upload): a subpackage beside <code>apps/integrations/strava/</code> that writes <code>Activity</code> rows.</li>
     <li><strong>A new plan</strong>: a plan definition in <code>apps/plans/management/commands/seed_plans.py</code>.</li>
   </ul>
+  <p class="small">
+    Known gaps are listed under
+    <a href="{{ source_url }}#open-items">Open items</a> in the README.
+  </p>
   <pre>git clone {{ source_url }}.git && cd training-app
 uv sync --extra dev
 uv run python manage.py migrate

@@ -99,7 +99,7 @@ def power_profile_api(request):
     start_date = today - datetime.timedelta(days=days)
 
     activity_inputs = collect_activity_curves(request.user, start_date, today)
-    profile = build_power_profile(activity_inputs)
+    profile = build_power_profile(activity_inputs, ftp_method=request.user.ftp_method or None)
 
     return JsonResponse(
         {
