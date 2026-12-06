@@ -354,7 +354,8 @@ TSB (form)    = CTL &minus; ATL</pre>
             optional link to the <code>Activity</code> that fulfilled it.</td></tr>
         <tr><td><code>Activity</code></td><td>integrations</td>
           <td>A completed ride from a source (Strava today). Summary numbers (duration, NP, IF,
-            TSS, heart rate), second-by-second power and heart-rate streams as JSON, a 1&ndash;10
+            heart rate), its training load together with the name and version of the model that
+            scored it and when, second-by-second power and heart-rate streams as JSON, a 1&ndash;10
             perceived effort and where that rating came from, and the raw source payload.</td></tr>
       </tbody>
     </table>
@@ -380,6 +381,7 @@ TSB (form)    = CTL &minus; ATL</pre>
         <tr><td><code>engine/ftp.py</code></td><td>FTP estimation methods, HR-adjusted FTP</td></tr>
         <tr><td><code>engine/power_profile.py</code></td><td>Merged curve plus FTP estimate, for the power profile chart</td></tr>
         <tr><td><code>engine/hr.py</code></td><td>Heart-rate TSS, effort estimate from HR</td></tr>
+        <tr><td><code>engine/load.py</code></td><td>The list of load models riders choose from, each with a version</td></tr>
         <tr><td><code>engine/difficulty.py</code></td><td>Predicted difficulty distribution</td></tr>
         <tr><td><code>engine/exports/</code></td><td>ZWO, ERG and FIT writers, plus the registry of formats</td></tr>
       </tbody>

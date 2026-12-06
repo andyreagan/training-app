@@ -4,6 +4,7 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 
 from engine.ftp import METHODS as FTP_METHODS
+from engine.load import MODELS as LOAD_MODELS
 
 from .models import FTPHistory, User
 
@@ -65,6 +66,13 @@ class ProfileForm(forms.ModelForm):
 class ModelSettingsForm(forms.ModelForm):
     """Which engine models and parameters this rider's numbers use."""
 
+    load_model = forms.ChoiceField(
+        required=False,
+        label="Training load",
+        widget=forms.Select(attrs={"class": "form-select"}),
+        help_text="How each ride's load (TSS) is scored. Changing this re-scores all your rides. "
+        "With one model chosen, rides it cannot score get no load.",
+    )
     ftp_method = forms.ChoiceField(
         required=False,
         label="FTP estimate",
@@ -74,7 +82,7 @@ class ModelSettingsForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ("ftp_method", "ctl_days", "atl_days")
+        fields = ("load_model", "ftp_method", "ctl_days", "atl_days")
         labels = {
             "ctl_days": "Fitness time constant (days)",
             "atl_days": "Fatigue time constant (days)",
@@ -90,7 +98,10 @@ class ModelSettingsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Choices come from the engine, so a new method appears here by itself.
+        # Choices come from the engine, so a new model or method appears here by itself.
+        self.fields["load_model"].choices = [
+            ("", "Power if the ride has it, else heart rate (default)")
+        ] + [(m.name, f"{m.description} only") for m in LOAD_MODELS]
         self.fields["ftp_method"].choices = [("", "Lowest of all methods (default)")] + [
             (m.name, m.description) for m in FTP_METHODS
         ]

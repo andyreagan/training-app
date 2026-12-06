@@ -13,7 +13,8 @@ class ActivityAdmin(admin.ModelAdmin):
         "start_datetime",
         "duration_formatted",
         "average_watts",
-        "tss",
+        "load",
+        "load_model",
         "perceived_effort",
     ]
     list_filter = ["source", "sport_type", "perceived_effort"]

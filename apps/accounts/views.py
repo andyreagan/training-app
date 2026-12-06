@@ -14,6 +14,13 @@ from .forms import (
 from .models import FTPHistory
 
 
+def _rescore(user) -> int:
+    """Re-score the rider's activities after an input to the load models changed."""
+    from apps.integrations.scoring import rescore_user
+
+    return rescore_user(user)
+
+
 def register_view(request):
     if request.user.is_authenticated:
         return redirect("dashboard")
@@ -67,11 +74,15 @@ def profile_view(request):
     if request.method == "POST":
         if "save_models" in request.POST and models_form.is_valid():
             models_form.save()
+            if "load_model" in models_form.changed_data:
+                _rescore(request.user)
             messages.success(request, "Model settings updated.")
             return redirect("profile")
 
         if "save_profile" in request.POST and profile_form.is_valid():
             profile_form.save()
+            if {"max_hr", "resting_hr"} & set(profile_form.changed_data):
+                _rescore(request.user)
             # Record weight history if a new weight was provided
             new_weight = profile_form.cleaned_data.get("weight_kg")
             if new_weight is not None:
@@ -120,6 +131,7 @@ def ftp_history_view(request):
             source=form.cleaned_data["source"],
             notes=form.cleaned_data.get("notes", ""),
         )
+        _rescore(request.user)
         messages.success(request, f"FTP {form.cleaned_data['ftp']}W recorded.")
         return redirect("ftp_history")
 
@@ -138,6 +150,7 @@ def ftp_history_edit(request, pk):
 
     if request.method == "POST" and form.is_valid():
         form.save()
+        _rescore(request.user)
         messages.success(request, "FTP entry updated.")
         return redirect("ftp_history")
 

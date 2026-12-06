@@ -8,8 +8,7 @@ It turns rows into the plain inputs the ``engine`` functions expect.
 import datetime
 from collections import defaultdict
 
-from django.db.models import F, Sum
-from django.db.models.functions import Coalesce
+from django.db.models import Sum
 
 from apps.integrations.models import Activity
 from apps.scheduler.models import ScheduledWorkout
@@ -22,17 +21,16 @@ WARMUP_DAYS = 60
 
 
 def _actual_daily_tss(user, start_date, end_date) -> list[TSSInput]:
-    """One TSSInput per day with activities; power TSS, else HR TSS."""
+    """One TSSInput per day with scored activities (whatever model scored them)."""
     rows = (
         Activity.objects.filter(
             user=user,
             start_datetime__date__gte=start_date,
             start_datetime__date__lte=end_date,
         )
-        .exclude(tss__isnull=True, hr_tss__isnull=True)
-        .annotate(effective_tss=Coalesce(F("tss"), F("hr_tss")))
+        .exclude(load__isnull=True)
         .values("start_datetime__date")
-        .annotate(day_tss=Sum("effective_tss"))
+        .annotate(day_tss=Sum("load"))
         .order_by("start_datetime__date")
     )
     return [

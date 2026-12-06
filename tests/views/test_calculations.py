@@ -65,7 +65,9 @@ class TestRegistry:
 
     def test_every_engine_model_has_a_page(self):
         """A new engine module needs a page (or an entry in the list below)."""
-        not_a_calculation = {"__init__.py", "power_profile.py"}  # composes curve + ftp
+        # power_profile composes curve + ftp; load is the registry over tss + hr
+        # (explained on those two pages).
+        not_a_calculation = {"__init__.py", "power_profile.py", "load.py"}
         modules = {p.name for p in (ROOT / "engine").glob("*.py")} - not_a_calculation
         explained = {Path(c.module).name for c in CALCULATIONS}
         assert modules == explained

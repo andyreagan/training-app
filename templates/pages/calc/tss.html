@@ -62,7 +62,13 @@ TSS = seconds &times; NP &times; IF / (FTP &times; 3600) &times; 100</pre>
       uneven rides.</li>
     <li>If a ride has no power at all, or there is no FTP on file for that
       date, there is no power TSS and the site uses
-      <a href="{% url 'calculation' 'hr-tss' %}">load from heart rate</a> instead.</li>
+      <a href="{% url 'calculation' 'hr-tss' %}">load from heart rate</a> instead.
+      Under Models on the profile page you can instead pick one model for every ride.</li>
+    <li>Each ride stores its load together with the name and version of the
+      model that scored it and the date it was scored. The activity page shows
+      this when you hover over the TSS box.</li>
+    <li>Rides are re-scored when you change the model, your FTP history, or
+      your max or resting heart rate.</li>
     <li>Planned workouts have an estimated TSS computed the same way from their
       interval targets; see <a href="{% url 'calculation' 'progressions' %}">progression ladders</a>.</li>
   </ul>
@@ -78,5 +84,11 @@ TSS = seconds &times; NP &times; IF / (FTP &times; 3600) &times; 100</pre>
 {% endblock %}
 
 {% block change %}
-  <p class="small">The file has two functions: <code>normalized_power</code> and <code>compute_power_tss</code>.</p>
+  <p class="small">
+    The file has two functions: <code>normalized_power</code> and <code>compute_power_tss</code>.
+    The list of load models that riders choose from is <code>MODELS</code> in
+    <a href="{{ source_url }}/blob/main/engine/load.py"><code>engine/load.py</code></a>.
+    Each model has a version number; raising it marks stored scores as out of
+    date so they can be re-scored.
+  </p>
 {% endblock %}

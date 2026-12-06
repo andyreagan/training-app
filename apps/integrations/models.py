@@ -41,7 +41,23 @@ class Activity(models.Model):
     average_watts = models.FloatField(null=True, blank=True)
     normalized_power = models.FloatField(null=True, blank=True)
     intensity_factor = models.FloatField(null=True, blank=True)
-    tss = models.FloatField(null=True, blank=True, help_text="Training Stress Score")
+
+    # Training load on the TSS scale, and which engine model produced it.
+    # Written only by apps/integrations/scoring.py.  A load with a blank
+    # load_model was entered by hand and is never re-scored.
+    load = models.FloatField(
+        null=True, blank=True, help_text="Training load (TSS scale) used for fitness and fatigue"
+    )
+    load_model = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        help_text="Name of the engine.load model that scored it",
+    )
+    load_model_version = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Version of that model at the time"
+    )
+    load_scored_at = models.DateTimeField(null=True, blank=True)
 
     # HR metrics
     average_hr = models.PositiveIntegerField(null=True, blank=True)
@@ -74,13 +90,6 @@ class Activity(models.Model):
         help_text='{"time": [0, 1, ...], "heartrate": [120, 122, ...]}',
     )
 
-    # HR-based TSS — used when power-based TSS is unavailable
-    hr_tss = models.FloatField(
-        null=True,
-        blank=True,
-        help_text="HR-based Training Stress Score (fallback when no power)",
-    )
-
     # Strava-specific extras cached here for convenience
     strava_kudos = models.PositiveIntegerField(null=True, blank=True)
     strava_url = models.URLField(blank=True)
@@ -105,9 +114,16 @@ class Activity(models.Model):
         return bool(self.hr_data and self.hr_data.get("heartrate"))
 
     @property
-    def effective_tss(self) -> float | None:
-        """Power-based TSS if available, otherwise HR-based TSS."""
-        return self.tss if self.tss is not None else self.hr_tss
+    def load_model_label(self) -> str:
+        """One-line description of the model that scored this activity."""
+        if not self.load_model:
+            return "entered by hand" if self.load is not None else ""
+        from engine.load import MODELS
+
+        for m in MODELS:
+            if m.name == self.load_model:
+                return m.description
+        return self.load_model
 
     @property
     def effort_label(self) -> str:

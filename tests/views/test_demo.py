@@ -184,10 +184,12 @@ class TestSetupDemoCommand:
 
         u = User.objects.get(username=DEMO_USERNAME)
         # Every ride carries a load number: power TSS, or HR TSS without a power meter
-        missing = Activity.objects.filter(user=u, tss__isnull=True, hr_tss__isnull=True).count()
-        assert missing == 0
-        assert Activity.objects.filter(user=u, tss__isnull=False).count() > 20
-        assert Activity.objects.filter(user=u, tss__isnull=True, hr_tss__gt=0).exists()
+        assert not Activity.objects.filter(user=u, load__isnull=True).exists()
+        assert Activity.objects.filter(user=u, load_model="power_np").count() > 20
+        assert Activity.objects.filter(user=u, load_model="hr_trimp", load__gt=0).exists()
+        # ...and says which model scored it, at which version, and when
+        assert not Activity.objects.filter(user=u, load_model_version__isnull=True).exists()
+        assert not Activity.objects.filter(user=u, load_scored_at__isnull=True).exists()
 
     def test_idempotent(self, db):
         """Running setup_demo twice should not duplicate data."""

@@ -85,7 +85,7 @@
             <div class="text-muted small text-end">
               {{ a.duration_formatted }}
               {% if a.normalized_power %}&middot; {{ a.normalized_power|floatformat:0 }} W NP{% endif %}
-              {% if a.effective_tss %}&middot; {{ a.effective_tss|floatformat:0 }} TSS{% endif %}
+              {% if a.load %}&middot; {{ a.load|floatformat:0 }} TSS{% endif %}
               {% if a.strava_url %}
               <a href="{{ a.strava_url }}" target="_blank" class="ms-2 text-warning">
                 <i class="bi bi-box-arrow-up-right"></i>

@@ -11,6 +11,7 @@ Modules
 banister      CTL / ATL / TSB impulse-response model
 tss           power-based Training Stress Score
 hr            HR-based TSS, effort estimate from HR
+load          registry of load models (names + versions over tss and hr)
 power_curve   mean-maximal power curve, merged best-of curve
 ftp           FTP estimation methods, HR-adjusted FTP
 power_profile merged curve + FTP estimate, packaged for display

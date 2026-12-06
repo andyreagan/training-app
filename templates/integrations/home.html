@@ -59,7 +59,7 @@
                 </td>
                 <td class="text-muted small">{{ a.duration_formatted }}</td>
                 <td class="text-muted small">{{ a.normalized_power|floatformat:0|default:"—" }}</td>
-                <td class="text-muted small">{{ a.tss|floatformat:0|default:"—" }}</td>
+                <td class="text-muted small">{{ a.load|floatformat:0|default:"—" }}</td>
                 <td><span class="badge bg-secondary">{{ a.source }}</span></td>
               </tr>
               {% endfor %}

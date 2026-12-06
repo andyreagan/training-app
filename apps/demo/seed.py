@@ -29,10 +29,10 @@ from django.utils import timezone
 
 from apps.accounts.models import FTPHistory, WeightHistory
 from apps.integrations.models import Activity, DataSource, EffortSource
+from apps.integrations.scoring import score_activity
 from apps.plans.models import TrainingPlan, UserPlan, UserProgressionScores, WorkoutBlock
 from apps.scheduler.models import ScheduledWorkout
-from engine.hr import compute_hr_tss_from_stream
-from engine.tss import compute_power_tss, normalized_power
+from engine.tss import normalized_power
 
 from . import conf
 
@@ -215,6 +215,7 @@ def reset_demo(log=_silent):
     user.first_name, user.last_name = "Demo", "Rider"
     user.max_hr, user.resting_hr = MAX_HR, RESTING_HR
     # Visitors can change the model settings; put the defaults back.
+    user.load_model = ""
     user.ftp_method = ""
     user.ctl_days = User._meta.get_field("ctl_days").default
     user.atl_days = User._meta.get_field("atl_days").default
@@ -291,18 +292,11 @@ def _seed_activities(user, today) -> dict[datetime.date, tuple[RideKind, Activit
 
         fields: dict = {}
         if kind.has_power:
-            np = normalized_power(watts)
-            power = compute_power_tss(np, ftp, seconds)
             fields = {
                 "average_watts": round(sum(watts) / seconds),
-                "normalized_power": np,
-                "intensity_factor": power.intensity_factor,
-                "tss": power.tss,
+                "normalized_power": normalized_power(watts),
                 "power_data": {"time": time_axis, "watts": watts},
             }
-        else:
-            hr_result = compute_hr_tss_from_stream(heartrate, max_hr=MAX_HR, resting_hr=RESTING_HR)
-            fields = {"hr_tss": hr_result.hr_tss if hr_result else None}
 
         start = timezone.make_aware(
             datetime.datetime.combine(day, datetime.time(rng.randint(6, 9), rng.randint(0, 59)))
@@ -335,6 +329,9 @@ def _seed_activities(user, today) -> dict[datetime.date, tuple[RideKind, Activit
             )
         )
 
+    # Score with the same code path as a real sync.
+    for _, _, activity in rows:
+        score_activity(activity, user)
     Activity.objects.bulk_create([a for _, _, a in rows])
     saved = {
         a.external_id: a for a in Activity.objects.filter(user=user).defer("power_data", "hr_data")

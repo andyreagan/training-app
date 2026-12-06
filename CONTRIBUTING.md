@@ -35,6 +35,8 @@ version: maths goes in `engine/` (no Django), storage and pages go in `apps/`.
 | Improve the fatigue model | `engine/banister.py`, `tests/unit/test_banister.py` |
 | Add or change an FTP estimation method | `engine/ftp.py` (append to `METHODS`), `tests/unit/test_ftp.py` |
 | Change the power curve | `engine/power_curve.py`, `tests/unit/test_power_curve.py` |
+| Add a training-load model | a scoring function appended to `MODELS` in `engine/load.py`, `tests/unit/test_load.py` |
+| Change the numbers an existing load model gives | the model's module, **and raise its `version` in `engine/load.py`**, then `manage.py rescore --stale` |
 | Change HR-based load | `engine/hr.py`, `tests/unit/test_hr.py` |
 | Replace the difficulty model | `engine/difficulty.py` (keep `predict()`'s signature), `tests/unit/test_difficulty.py` |
 | Add a data source | new subpackage next to `apps/integrations/strava/` writing `Activity` rows; add its value to `DataSource` |

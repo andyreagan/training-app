@@ -8,20 +8,15 @@ handle OAuth and messages.
 A new data source (Garmin, a file upload, …) would get its own subpackage
 next to this one with the same shape: a client, and a ``sync`` module that
 writes ``Activity`` rows with ``source`` set to its ``DataSource`` value.
-Load numbers come from ``engine.tss`` and ``engine.hr`` so every source is
-scored the same way.
+Load is scored by ``apps.integrations.scoring.score_activity`` (the engine's
+load models), so every source is scored the same way.
 """
 
 import datetime
 
 from apps.integrations.models import Activity, DataSource, EffortSource
-from engine.hr import (
-    DEFAULT_RESTING_HR,
-    compute_hr_tss,
-    compute_hr_tss_from_stream,
-    estimate_effort_from_hr,
-)
-from engine.tss import compute_power_tss
+from apps.integrations.scoring import score_activity
+from engine.hr import DEFAULT_RESTING_HR, estimate_effort_from_hr
 
 from .client import StravaClient
 
@@ -69,23 +64,8 @@ def upsert_activity(user, raw: dict) -> Activity:
     start_dt = datetime.datetime.fromisoformat(raw["start_date"].replace("Z", "+00:00"))
     duration = raw.get("moving_time", 0)
 
-    # Use the FTP that was effective on the activity date, not the current FTP
-    ftp = user.ftp_on_date(start_dt.date())
     avg_watts = raw.get("average_watts")
     np = raw.get("weighted_average_watts") or avg_watts
-    power = compute_power_tss(np, ftp, duration)
-
-    # HR-based TSS fallback when no power data
-    hr_tss = None
-    if power is None and raw.get("average_heartrate") and user.max_hr:
-        hr_result = compute_hr_tss(
-            avg_hr=raw["average_heartrate"],
-            max_hr=user.max_hr,
-            duration_seconds=duration,
-            resting_hr=user.resting_hr or DEFAULT_RESTING_HR,
-        )
-        if hr_result:
-            hr_tss = hr_result.hr_tss
 
     # Take Strava's RPE unless the athlete has already rated the ride here
     effort_defaults = {}
@@ -113,17 +93,20 @@ def upsert_activity(user, raw: dict) -> Activity:
             "elevation_gain_meters": raw.get("total_elevation_gain"),
             "average_watts": avg_watts,
             "normalized_power": np,
-            "intensity_factor": power.intensity_factor if power else None,
-            "tss": power.tss if power else None,
             "average_hr": raw.get("average_heartrate"),
             "max_hr": raw.get("max_heartrate"),
-            "hr_tss": hr_tss,
             "strava_kudos": raw.get("kudos_count"),
             "strava_url": f"https://www.strava.com/activities/{raw['id']}",
             "raw_data": raw,
             **effort_defaults,
         },
     )
+
+    # Load is scored from what is now stored on the activity, with the FTP
+    # that was effective on the ride date and the rider's chosen load model.
+    fields = score_activity(activity, user)
+    if fields:
+        activity.save(update_fields=fields)
     return activity
 
 
@@ -166,15 +149,6 @@ def apply_streams(activity: Activity, user, streams: dict) -> list[str]:
         if user.max_hr:
             resting_hr = user.resting_hr or DEFAULT_RESTING_HR
 
-            # hrTSS only when there is no power-based TSS
-            if activity.tss is None:
-                result = compute_hr_tss_from_stream(
-                    heartrate, max_hr=user.max_hr, resting_hr=resting_hr
-                )
-                if result:
-                    activity.hr_tss = result.hr_tss
-                    changed.append("hr_tss")
-
             # Estimate effort from HR if nobody has rated the ride
             if activity.perceived_effort is None:
                 avg_hr = activity.average_hr or (sum(heartrate) / len(heartrate))
@@ -186,4 +160,6 @@ def apply_streams(activity: Activity, user, streams: dict) -> list[str]:
                     activity.effort_source = EffortSource.HR_ESTIMATE
                     changed.extend(["perceived_effort", "effort_source"])
 
+    # A new HR stream can change the load (the HR model prefers the stream).
+    changed.extend(f for f in score_activity(activity, user) if f not in changed)
     return changed

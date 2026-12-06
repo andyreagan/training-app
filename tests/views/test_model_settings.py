@@ -19,7 +19,7 @@ def _ride(user, days_ago=1, tss=100.0, watts=None):
         name="Ride",
         start_datetime=start,
         duration_seconds=len(watts) if watts else 3600,
-        tss=tss,
+        load=tss,
         power_data={"time": list(range(len(watts))), "watts": watts} if watts else None,
     )
 

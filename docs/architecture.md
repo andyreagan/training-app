@@ -44,6 +44,7 @@ and the cross-app joins are in one known place per app.
 | `ftp` | watts or a power curve; optionally HR | FTP estimate (lowest of the `METHODS`), HR-adjusted FTP |
 | `power_profile` | per-ride curves | merged curve + FTP estimate (composes the two above) |
 | `hr` | HR stream or average, max/resting HR | hrTSS, effort estimate |
+| `load` | a ride summary, the rider's FTP/HR settings, optionally a model name | load, plus the name and version of the model that scored it (`MODELS` registry over `tss` and `hr`) |
 | `difficulty` | workout score, athlete score, TSB, intended effort | probability over five difficulty levels |
 | `exports` | a workout (anything with `name`, `slug`, `description`, `structure`), FTP | file bytes; `FORMATS` registry |
 
@@ -92,9 +93,18 @@ apps/integrations/strava/
   urls.py
 ```
 
-`sync.py` computes load with `engine.tss` (power) or `engine.hr` (no power),
-using the FTP in effect on the ride date. A second source should do the same
-so rides are comparable.
+`sync.py` scores each ride with `apps/integrations/scoring.py`, which calls
+`engine.load.score` with the FTP in effect on the ride date and the rider's
+chosen load model. A second source should do the same so rides are
+comparable.
+
+An `Activity` stores `load` plus `load_model`, `load_model_version` and
+`load_scored_at`: which engine model produced the number, at which version,
+and when. `scoring.rescore_user` recomputes from what is stored on the
+activity; the app calls it when a rider changes their load model, FTP
+history, or max/resting HR, and `manage.py rescore --stale` re-scores rows
+whose model version is behind the code. A load with a blank `load_model` was
+entered by hand and is never re-scored.
 
 ### Demo
 
@@ -119,7 +129,7 @@ Strava sync. It is deterministic: same athlete after every reset.
 `engine.banister.compute` → JSON → Chart.js.
 
 *Strava sync*: `strava.views.strava_sync` → `strava.sync.sync_user` →
-`StravaClient.get_activities` → `upsert_activity` (`engine.tss`, `engine.hr`)
+`StravaClient.get_activities` → `upsert_activity` (`scoring.score_activity` → `engine.load`)
 → `sync_streams`.
 
 *Workout download*: `devices.views.download_workout` →

@@ -55,12 +55,12 @@
     </div>
   </div>
   {% endif %}
-  {% if activity.tss %}
+  {% if activity.load %}
   <div class="col">
     <div class="card stat-card">
-      <div class="card-body py-2">
-        <div class="stat-value">{{ activity.tss|floatformat:0 }}</div>
-        <div class="stat-label">TSS</div>
+      <div class="card-body py-2" title="{{ activity.load_model_label }}{% if activity.load_scored_at %}, scored {{ activity.load_scored_at|date:'Y-m-d' }}{% endif %}">
+        <div class="stat-value">{{ activity.load|floatformat:0 }}</div>
+        <div class="stat-label">{% if activity.load_model == "hr_trimp" %}hrTSS{% else %}TSS{% endif %}</div>
       </div>
     </div>
   </div>

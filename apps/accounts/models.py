@@ -22,6 +22,11 @@ class User(AbstractUser):
     # Which engine models and parameters this rider's numbers use.  Defaults
     # are the engine's defaults.
 
+    load_model = models.CharField(
+        max_length=40,
+        blank=True,
+        help_text="Name of one model in engine.load.MODELS; blank = first that can score the ride",
+    )
     ftp_method = models.CharField(
         max_length=40,
         blank=True,

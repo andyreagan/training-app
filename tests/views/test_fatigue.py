@@ -27,7 +27,7 @@ def _create_activity(user, date, tss, name="Ride"):
         sport_type="Ride",
         start_datetime=datetime.datetime.combine(date, datetime.time(10, 0), tzinfo=datetime.UTC),
         duration_seconds=3600,
-        tss=tss,
+        load=tss,
     )
 
 
@@ -158,7 +158,7 @@ class TestFatigueDataAPI:
                 today - datetime.timedelta(days=2), datetime.time(17, 0), tzinfo=datetime.UTC
             ),
             duration_seconds=3600,
-            tss=30,
+            load=30,
         )
 
         response = auth_client.get(

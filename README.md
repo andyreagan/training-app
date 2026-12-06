@@ -121,11 +121,6 @@ page under `/about/calculations/`.
   exists but only the demo seeder fills it), then a rule in
   `engine/progressions.py` for how a completed or failed workout changes the
   score.
-- **Choosing a training-load model.** FTP method and the fitness/fatigue time
-  constants are per-rider settings. Load (TSS) is not: it is computed once
-  when a ride is synced and stored on the `Activity`. Making it selectable
-  means a registry in `engine/tss.py` like `METHODS` in `engine/ftp.py`, plus
-  recomputing stored values when the setting or FTP history changes.
 - **Difficulty model constants are hand-picked.** `engine/difficulty.py` could
   be fitted to perceived effort on completed workouts once rides are matched
   to workouts.

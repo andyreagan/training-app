@@ -24,7 +24,7 @@ def _create_activity(user, name="Test Ride", tss=80, power_data=None, perceived_
         duration_seconds=3600,
         average_watts=200,
         normalized_power=210,
-        tss=tss,
+        load=tss,
         intensity_factor=0.84,
         power_data=power_data,
         perceived_effort=perceived_effort,
